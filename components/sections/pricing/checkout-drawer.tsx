@@ -3,8 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { useLenis } from "lenis/react";
 import { X } from "lucide-react";
+import { useScrollLock } from "@/hooks/useScrollLock";
 
 type CheckoutDrawerProps = {
   open: boolean;
@@ -16,7 +16,6 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Your details + selection + Send. Desktop: a panel from the right. Phones: a bottom sheet. */
 export function CheckoutDrawer({ open, onClose, children }: CheckoutDrawerProps) {
-  const lenis = useLenis();
   const [mounted, setMounted] = useState(false);
   const [wide, setWide] = useState(false);
 
@@ -29,21 +28,16 @@ export function CheckoutDrawer({ open, onClose, children }: CheckoutDrawerProps)
     return () => mq.removeEventListener("change", update);
   }, []);
 
+  useScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-    lenis?.stop();
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.documentElement.style.overflow = prev;
-      lenis?.start();
-    };
-  }, [open, lenis, onClose]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   if (!mounted) return null;
 

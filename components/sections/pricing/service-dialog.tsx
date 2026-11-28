@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { useLenis } from "lenis/react";
 import { ArrowRight, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import { AddonRow } from "./addon-row";
 import { AnimatedNumber } from "./animated-number";
 import { PackageCard } from "./package-card";
@@ -31,7 +31,6 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * Desktop: a centred glass panel. Phones: a full height sheet. Esc closes; page scroll pauses while open.
  */
 export function ServiceDialog({ content, state, cart, dispatch, service, onClose, onReview }: ServiceDialogProps) {
-  const lenis = useLenis();
   const closeRef = useRef<HTMLButtonElement>(null);
   const [mounted, setMounted] = useState(false);
   const [sub, setSub] = useState(0);
@@ -44,11 +43,10 @@ export function ServiceDialog({ content, state, cart, dispatch, service, onClose
     setAddonsOpen(false);
   }, [service]);
 
+  useScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-    lenis?.stop();
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") onClose();
     };
@@ -57,10 +55,8 @@ export function ServiceDialog({ content, state, cart, dispatch, service, onClose
     return () => {
       window.clearTimeout(t);
       window.removeEventListener("keydown", onKey);
-      document.documentElement.style.overflow = prev;
-      lenis?.start();
     };
-  }, [open, lenis, onClose]);
+  }, [open, onClose]);
 
   if (!mounted) return null;
 

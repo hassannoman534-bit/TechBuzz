@@ -4,8 +4,8 @@ import Image from "next/image";
 import { useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { useLenis } from "lenis/react";
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import type { FolioImage } from "./folio-library";
 
 type FolioLightboxProps = {
@@ -20,7 +20,6 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Full screen viewer for one folio. Esc closes, arrow keys browse; page scroll is paused while open. */
 export function FolioLightbox({ images, index, title, onChange }: FolioLightboxProps) {
-  const lenis = useLenis();
   const open = index !== null;
   const count = images.length;
 
@@ -32,23 +31,18 @@ export function FolioLightbox({ images, index, title, onChange }: FolioLightboxP
     [index, count, onChange],
   );
 
+  useScrollLock(open);
+
   useEffect(() => {
     if (!open) return;
-    lenis?.stop();
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") onChange(null);
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.documentElement.style.overflow = prev;
-      lenis?.start();
-    };
-  }, [open, lenis, onChange, step]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onChange, step]);
 
   if (typeof document === "undefined") return null;
   const image = index !== null ? images[index] : null;

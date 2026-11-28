@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { useLenis } from "lenis/react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import { GlassIconReveal } from "@/components/ui/liquid-glass-logo-reveal";
 import { ceoMessage, EASE } from "./ceo-message.config";
 import { LOGO_REVEAL } from "./logo-reveal.config";
@@ -97,17 +98,16 @@ export function LogoIntro({ onPrewarm, onDone }: LogoIntroProps): React.ReactEle
     return () => window.clearTimeout(id);
   }, [glass]);
 
+  // Locked for as long as this component is mounted (the whole hold), shared
+  // with every other overlay's lock so this can't release scroll early just
+  // because something else also happens to be open — see useScrollLock.
+  useScrollLock(true);
+
   useEffect(() => {
-    const body = document.body;
-    const previous = body.style.overflow;
-    body.style.overflow = "hidden";
     window.scrollTo(0, 0);
-    lenis?.stop();
     lenis?.scrollTo(0, { immediate: true });
 
     return () => {
-      body.style.overflow = previous;
-      lenis?.start();
       // Measured while the body was locked, so the scroll driven stages below
       // need a fresh measurement before anything scrolls them.
       lenis?.resize();

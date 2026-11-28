@@ -6,6 +6,7 @@ import { useLenis } from "lenis/react";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { useFinePointer } from "@/lib/use-fine-pointer";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import type { TeamMemberData } from "./team-library";
 import { TeamRail } from "./team-rail";
 import { TeamRuler } from "./team-ruler";
@@ -174,27 +175,21 @@ export function TeamStage({ members, eyebrow, hint, roleCue }: TeamStageProps) {
   const togglePhase = useCallback((): void => setPhase((p) => (p === "name" ? "role" : "name")), []);
 
   // While open: page scroll paused (the stage stays pinned), Esc closes.
+  // The lock itself (Lenis + <body>, never <html> — see useScrollLock) is
+  // shared with every other overlay on the site, so this can't cancel one
+  // of theirs, or vice versa, if two ever end up open at once.
+  useScrollLock(openIndex !== null);
+
   useEffect(() => {
     if (openIndex === null) return;
-    lenis?.stop();
-    // Lock <body>, never <html>: <html> is h-full, so overflow:hidden on it turns it into its own
-    // scroll box and breaks the pinned stage's sticky (the stage jumps off screen, page goes blank).
-    // body overflow propagates to the viewport instead, so sticky keeps working.
-    const body = document.body;
-    const prev = body.style.overflow;
-    body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent): void => {
       if (e.key === "Escape") close();
       else if (e.key === "ArrowRight") navigate(1);
       else if (e.key === "ArrowLeft") navigate(-1);
     };
     window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      body.style.overflow = prev;
-      lenis?.start();
-    };
-  }, [openIndex, close, navigate, lenis]);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openIndex, close, navigate]);
 
   useSpotlightSwipe({ stageRef, enabled: openIndex !== null, dragX, onSwipe: navigate, reduce });
 
