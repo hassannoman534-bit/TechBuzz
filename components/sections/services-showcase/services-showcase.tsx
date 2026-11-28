@@ -3,6 +3,7 @@ import { GlassButton } from "@/components/ui/GlassButton";
 import { cn } from "@/lib/utils";
 import { PerspectiveRow } from "./perspective-row";
 import { ServiceCard } from "./service-card";
+import { ServicesGlow } from "./services-glow";
 import { buildShowcaseCards, showcaseContent, type ShowcaseContent } from "./services-showcase.config";
 
 /** Grid width: two large cards per row, one row in focus at a time.
@@ -30,6 +31,9 @@ export function ServicesShowcase({ content = showcaseContent, className }: Servi
         className,
       )}
     >
+      {/* Ambient shader wash, warms toward whichever card below is hovered — see services-glow.tsx */}
+      <ServicesGlow />
+
       {/* stacked label + guide line, as in the reference */}
       <div className="flex flex-col items-center">
         <p className="text-center font-footer-text text-[0.7rem] uppercase leading-[1.35] tracking-[0.2em] text-white/45">

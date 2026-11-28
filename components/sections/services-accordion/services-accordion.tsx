@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { CursorPreview } from "./cursor-preview";
 import { ServiceCard } from "./service-card";
 import { servicesContent, type ServicesContent } from "./services.config";
 
@@ -142,17 +143,22 @@ export function ServicesAccordion({ content = servicesContent, className }: Serv
           Fixed-height list: exactly one card is open, so total height is constant and declared up front.
           With layout containment, cards resizing inside never trigger layout for the rest of the page.
         */}
-        <ul
-          ref={listRef}
-          onPointerMove={onPointerMove}
-          onPointerLeave={release}
-          style={{ ["--svc-n" as string]: services.length }}
-          className="flex h-[calc(var(--svc-n)*var(--svc-row)+(var(--svc-n)-1)*0.75rem+var(--svc-open)-var(--svc-row))] flex-col gap-3"
-        >
-          {services.map((service, i) => (
-            <ServiceCard key={service.title} service={service} index={i} active={i === activeIndex} onSelect={select} />
-          ))}
-        </ul>
+        <div className="relative">
+          <ul
+            ref={listRef}
+            onPointerMove={onPointerMove}
+            onPointerLeave={release}
+            style={{ ["--svc-n" as string]: services.length }}
+            className="flex h-[calc(var(--svc-n)*var(--svc-row)+(var(--svc-n)-1)*0.75rem+var(--svc-open)-var(--svc-row))] flex-col gap-3"
+          >
+            {services.map((service, i) => (
+              <ServiceCard key={service.title} service={service} index={i} active={i === activeIndex} onSelect={select} />
+            ))}
+          </ul>
+          {/* Only while the mouse is genuinely hovering a row (not scroll- or
+              tap-driven activation) — see CursorPreview's own comment. */}
+          <CursorPreview art={hoverIndex !== null ? services[hoverIndex].art : null} containerRef={listRef} />
+        </div>
       </div>
     </section>
   );

@@ -57,6 +57,8 @@ export function ServiceCard({ card, href, priority = false }: ServiceCardProps) 
     <Link
       href={href}
       data-svc
+      data-accent-a={a}
+      data-accent-b={b}
       className="group/card block rounded-[1.25rem] outline-none transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] focus-visible:ring-2 focus-visible:ring-[#7ce9ff]/70 focus-visible:ring-offset-4 focus-visible:ring-offset-[#030712]"
       aria-label={`${card.title}: view pricing`}
     >

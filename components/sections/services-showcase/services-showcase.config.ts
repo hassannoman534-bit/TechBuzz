@@ -27,6 +27,18 @@ export type ShowcaseContent = {
   cta: { lead: string; button: string; href: string };
 };
 
+/*
+ * TODO Malik: `image` below borrows the portfolio ribbon's 8 placeholder
+ * screenshots (same "Client site 01..08" stand-ins the ribbon itself flags
+ * as TODO in portfolio-ribbon.config.ts) so Services shows real client work
+ * instead of the abstract built-in art. They're cropped 4:5 from ribbon's
+ * wider originals, so the crop isn't necessarily each screenshot's best
+ * angle — swap in whichever real screenshot actually represents each
+ * discipline once you've picked them; the `image` path per service is the
+ * only thing to touch, and the rest of this file (tags, accent, pricing
+ * link) is unaffected. Remove `image` from an entry to fall back to the
+ * built-in art again.
+ */
 export const showcaseContent: ShowcaseContent = {
   hero: {
     eyebrow: "Services",
@@ -35,14 +47,14 @@ export const showcaseContent: ShowcaseContent = {
   },
   label: ["Eight", "services", "one", "team"],
   services: [
-    { id: "smm", tags: ["Reels", "Community", "Analytics"], accent: ["#7b61ff", "#22d8ff"] },
-    { id: "ads", tags: ["Meta", "Google", "TikTok"], accent: ["#5b7cff", "#2cf5b0"] },
-    { id: "content", tags: ["Photo", "Video", "UGC"], accent: ["#22a8ff", "#7b61ff"] },
-    { id: "brand", tags: ["Identity", "Menus", "Guidelines"], accent: ["#c9c2ff", "#5b7cff"] },
-    { id: "ai", tags: ["Avatars", "Voice", "Visuals"], accent: ["#2cf5b0", "#7b61ff"] },
-    { id: "seo", tags: ["Local", "Technical", "Content"], accent: ["#22d8ff", "#5b7cff"] },
-    { id: "web", name: "Web & Automation", tags: ["Websites", "CMS", "Automation"], accent: ["#7b61ff", "#22a8ff"] },
-    { id: "yt", tags: ["Videos", "Shorts", "Scripts"], accent: ["#ff5c7a", "#7b61ff"] },
+    { id: "smm", tags: ["Reels", "Community", "Analytics"], image: "/assets/portfolio/ribbon/work-01.webp", accent: ["#7b61ff", "#22d8ff"] },
+    { id: "ads", tags: ["Meta", "Google", "TikTok"], image: "/assets/portfolio/ribbon/work-02.webp", accent: ["#5b7cff", "#2cf5b0"] },
+    { id: "content", tags: ["Photo", "Video", "UGC"], image: "/assets/portfolio/ribbon/work-03.webp", accent: ["#22a8ff", "#7b61ff"] },
+    { id: "brand", tags: ["Identity", "Menus", "Guidelines"], image: "/assets/portfolio/ribbon/work-04.webp", accent: ["#c9c2ff", "#5b7cff"] },
+    { id: "ai", tags: ["Avatars", "Voice", "Visuals"], image: "/assets/portfolio/ribbon/work-05.webp", accent: ["#2cf5b0", "#7b61ff"] },
+    { id: "seo", tags: ["Local", "Technical", "Content"], image: "/assets/portfolio/ribbon/work-06.webp", accent: ["#22d8ff", "#5b7cff"] },
+    { id: "web", name: "Web & Automation", tags: ["Websites", "CMS", "Automation"], image: "/assets/portfolio/ribbon/work-07.webp", accent: ["#7b61ff", "#22a8ff"] },
+    { id: "yt", tags: ["Videos", "Shorts", "Scripts"], image: "/assets/portfolio/ribbon/work-08.webp", accent: ["#ff5c7a", "#7b61ff"] },
   ],
   cta: { lead: "Know what you need?", button: "Build your package", href: "/pricing" },
 };
