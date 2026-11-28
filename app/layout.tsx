@@ -9,11 +9,13 @@ import { AtmosphereController } from "@/components/atmosphere/atmosphere-control
 import { pretendard, newsreader, caveat, lexendGiga, outfit, interTight, montserrat } from "./fonts";
 
 /**
- * Self-hosted via @fontsource's variable woff2 files, through next/font/local
- * rather than next/font/google. See the long comment at the top of ./fonts.ts
- * for why: next/font/google depends on Turbopack reaching Google's font CDN
- * at build time, and on a host where that fails the build dies with "Module
- * not found: Can't resolve '@vercel/turbopack-next/internal/font/google/font'".
+ * Self-hosted, through next/font/local rather than next/font/google — most of
+ * these via @fontsource's variable woff2 files; Switzer below is the one
+ * exception (see its own comment). See the long comment at the top of
+ * ./fonts.ts for why next/font/google is avoided entirely: it depends on
+ * Turbopack reaching Google's font CDN at build time, and on a host where
+ * that fails the build dies with "Module not found: Can't resolve
+ * '@vercel/turbopack-next/internal/font/google/font'".
  * Do not move any of these back to next/font/google.
  */
 const geistSans = localFont({
@@ -34,9 +36,26 @@ const urbanist = localFont({
   variable: "--font-urbanist",
 });
 
+/**
+ * Switzer (Fontshare, ITF Free Font License — free for personal and
+ * commercial use, no fees), replacing Syne as the sitewide display face.
+ *
+ * The CSS variable name stays --font-syne on purpose: ceo-message's
+ * static-letter.tsx (3 places) and belief-letter.tsx ask for that exact
+ * variable by name, and renaming it would mean touching both for no visible
+ * benefit. Treat --font-syne as this slot's internal name, not a claim about
+ * which typeface is in it.
+ *
+ * Switzer isn't on npm/@fontsource — that mirrors Google Fonts, not
+ * Fontshare — so the file lives in ./fonts/switzer/ instead of
+ * node_modules. Download the family from fontshare.com/fonts/switzer,
+ * take the single variable woff2 file (under the zip's WEB/fonts folder),
+ * and place it at app/fonts/switzer/Switzer-Variable.woff2 — renaming it to
+ * that exact name if Fontshare's own filename differs.
+ */
 const syne = localFont({
-  src: "../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2",
-  weight: "400 800",
+  src: "./fonts/switzer/Switzer-Variable.woff2",
+  weight: "100 900",
   variable: "--font-syne",
 });
 
