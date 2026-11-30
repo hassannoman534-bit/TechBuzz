@@ -129,10 +129,16 @@ export const READER = {
    * Device pixel ratio ceiling for the stage canvas. The canvas now covers the
    * whole stage rather than a 420px box, so the old ceiling of 2 would be four
    * times the fragments on a retina laptop for a surface that is one textured
-   * plane with no post processing. 1.75 is the point where the paper's grain
-   * stops visibly improving.
+   * plane with no post processing. 1.75 was the point where the paper's grain
+   * stopped visibly improving.
+   *
+   * Cut again, to 1.5, for the zoom. The sheet grows to fill the stage while
+   * reading, so the read is the most expensive thing this canvas ever does and
+   * it is also the one moment the page is asking for a smooth travel. 1.5 draws
+   * about a quarter fewer fragments a frame on a 1920 stage, and costs nothing
+   * legible: the type's resolution comes from texScale above, not from here.
    */
-  dprMax: 1.75,
+  dprMax: 1.5,
 
   /** Idle breathing is damped while reading. Paper held up close is held still. */
   idleDamp: 0.85,
@@ -145,7 +151,12 @@ export const READER = {
    * strength the sheet travels about 29px past the foot of its slot and reaches
    * the cue on a short window. The pin also keeps the sheet on screen far
    * longer than before, which makes a large drift read as wander rather than
-   * life. 0.65 keeps the movement and returns the clearance.
+   * life. 0.65 kept the movement and returned the clearance.
+   *
+   * 0.5 now, because the gap between the sheet and the heading above it is a
+   * composition and the drift was changing it by about 20px as the section
+   * crossed. The sheet still moves; it no longer wanders far enough to make
+   * the spacing look like it was never decided.
    */
-  riseDamp: 0.65,
+  riseDamp: 0.5,
 } as const;

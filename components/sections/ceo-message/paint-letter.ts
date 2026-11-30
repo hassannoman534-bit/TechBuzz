@@ -69,12 +69,14 @@ function fibre(ctx: CanvasRenderingContext2D, w: number, h: number, amount: numb
   if (!tctx) return;
   const img = tctx.createImageData(128, 128);
   for (let i = 0; i < img.data.length; i += 4) {
-    // Warm speckle: the noise rides on the stock rather than greying it.
+    // Cool speckle: the noise rides on the stock rather than greying it. The
+    // blue channel is held back least, so the fibre keeps the stock's own cast
+    // instead of pulling it towards grey.
     const n = Math.random();
     const v = 255 - Math.round(n * 46);
-    img.data[i] = v;
-    img.data[i + 1] = v - 4;
-    img.data[i + 2] = v - 14;
+    img.data[i] = v - 12;
+    img.data[i + 1] = v - 6;
+    img.data[i + 2] = v;
     img.data[i + 3] = Math.round(n * 255 * amount);
   }
   tctx.putImageData(img, 0, 0);
@@ -166,10 +168,10 @@ export function paintLetter(fonts: LetterFonts, scale = 1): HTMLCanvasElement {
 
   // Edge shade. Real paper is never lit evenly to its own border.
   const edge = ctx.createLinearGradient(0, 0, 0, H);
-  edge.addColorStop(0, "rgba(90,78,60,0.07)");
-  edge.addColorStop(0.12, "rgba(90,78,60,0)");
-  edge.addColorStop(0.88, "rgba(90,78,60,0)");
-  edge.addColorStop(1, "rgba(90,78,60,0.1)");
+  edge.addColorStop(0, "rgba(60,72,103,0.07)");
+  edge.addColorStop(0.12, "rgba(60,72,103,0)");
+  edge.addColorStop(0.88, "rgba(60,72,103,0)");
+  edge.addColorStop(1, "rgba(60,72,103,0.1)");
   ctx.fillStyle = edge;
   ctx.fillRect(0, 0, W, H);
 
@@ -202,7 +204,7 @@ export function paintLetter(fonts: LetterFonts, scale = 1): HTMLCanvasElement {
   y += 30;
   const rule = ctx.createLinearGradient(pad, 0, pad + headW, 0);
   rule.addColorStop(0, PAPER.gold);
-  rule.addColorStop(1, "rgba(169,129,31,0.15)");
+  rule.addColorStop(1, "rgba(87,72,201,0.15)");
   ctx.fillStyle = rule;
   ctx.fillRect(pad, y, headW, 2);
 
@@ -243,8 +245,8 @@ export function paintLetter(fonts: LetterFonts, scale = 1): HTMLCanvasElement {
   const ruleY = Math.max(y + 40, signY - 104);
 
   const closeRule = ctx.createLinearGradient(pad, 0, pad + 240, 0);
-  closeRule.addColorStop(0, "rgba(169,129,31,0.55)");
-  closeRule.addColorStop(1, "rgba(169,129,31,0)");
+  closeRule.addColorStop(0, "rgba(87,72,201,0.55)");
+  closeRule.addColorStop(1, "rgba(87,72,201,0)");
   ctx.fillStyle = closeRule;
   ctx.fillRect(pad, ruleY, 240, 1);
 

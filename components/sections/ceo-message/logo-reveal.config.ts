@@ -70,27 +70,66 @@ export const LOGO_REVEAL = {
    * masked, nothing has to line up, and no rectangle can exist.
    */
   look: "light" as const,
-  background: "#edeef2",
+  background: "#e6eaf4",
 
   /**
-   * The frosted field: what makes it read as glass rather than as grey.
+   * The frosted field, and the answer to "why is the intro a white page".
    *
-   * Two wide colour blooms well behind the tile, and a fine grain over
-   * everything including the canvas. The grain is the important half. It is
-   * what a frosted surface actually looks like up close, and because it is
-   * laid over the canvas as well as the page it also guarantees the two read
-   * as one surface.
+   * ── The constraint ─────────────────────────────────────────────────────────
+   *
+   * The canvas is opaque. It asks for `premultipliedAlpha: false` and the
+   * fragment shader writes `uBg` for every pixel outside the tile, so while the
+   * reveal is alive the canvas paints one flat colour over the entire screen:
+   * nothing placed behind it is visible, and `uBg` is a single uniform rather
+   * than a texture, so the field behind the glass cannot be a gradient.
+   *
+   * That colour has to stay light. It is the whole reason this effect works:
+   * refraction only shows you what is behind it, and on the page void there was
+   * nothing to bend, so the only lit part of the tile was its rim and the mark
+   * read as a logo in a box. Three rounds went into establishing that. Darkening
+   * `background` would walk straight back into it.
+   *
+   * ── The fix ────────────────────────────────────────────────────────────────
+   *
+   * So the light field stays, and stops covering the screen. `pool` is a radial
+   * mask laid over the canvas: transparent across the middle, where the tile and
+   * its shadow live and where the glass needs something bright behind it, and
+   * opaque `shell` by the edges. The glass keeps the backdrop its optics were
+   * tuned against, inside a page that is the site's own deep blue.
+   *
+   * The pool has to clear the tile's own furniture. The engine sizes the
+   * wrapper at 1.75x `tileSize`, so at 300 that is a 525px square before the
+   * lift shadow, hence a hold of 300px of full transparency and a fade that
+   * does not finish until 760.
    */
   field: {
+    /**
+     * The page around the pool. A shade off the site void so the two meet
+     * softly. `shellFade` is the same colour at zero alpha: the mask has to
+     * interpolate between them, and interpolating from a different RGB would
+     * grey the pool's rim on the way out.
+     */
+    shell: "#070d1e",
+    shellFade: "rgba(7,13,30,0)",
+    /**
+     * `background` at zero alpha, for the CSS copy of the pool. Fading the
+     * light field out towards a transparent *navy* would drag its RGB down the
+     * ramp and leave a grey ring where the two meet; fading it towards itself
+     * does not. Keep in step with `background` above.
+     */
+    poolFade: "rgba(230,234,244,0)",
+    /** Radius of untouched light field, and where the shell becomes solid. CSS px. */
+    poolHoldPx: 300,
+    poolEdgePx: 760,
     bloomA: "rgba(123,97,255,0.30)",
     bloomB: "rgba(91,124,255,0.26)",
     bloomC: "rgba(44,245,176,0.14)",
+    /** Brand light bled back over the pool's rim, so it is a glow and not a hole. */
+    rim: "rgba(91,124,255,0.22)",
     /** Grain tile and how much of it shows. Past about 0.06 it reads as dirt. */
     grainSrc: "/assets/brand/grain.png",
     grainOpacity: 0.045,
     grainTilePx: 128,
-    /** Pulls the eye to the middle and stops the blooms touching the edges. */
-    vignette: "radial-gradient(118% 100% at 50% 45%, rgba(0,0,0,0) 52%, rgba(14,20,40,0.10) 100%)",
   },
 
   /**
@@ -188,10 +227,24 @@ export const LOGO_REVEAL = {
    * spectralSamples is the fragment shader's inner loop and the GPU cost.
    * Upstream hard-codes 20. 12 keeps the dispersion smooth at this tile size;
    * go up if the colour fringe bands, down if frames drop.
+   *
+   * ── Cut for frame rate, and for the wait before anything happens ───────────
+   *
+   * 1024 was costing about a second and a half of empty field before the
+   * droplet could start, because the distance field has to be built before the
+   * first frame can be drawn and the build is the one part of this that runs on
+   * the CPU. 768 is a quarter less work for a mark that is 270px wide on screen:
+   * the field is still oversampled nearly three times at that size, and the
+   * thin strokes this was raised for hold up.
+   *
+   * dpr is the other half. The canvas is full screen now, so on a 1920 window at
+   * 1.5 the cheap path alone is 4.4M fragments a frame. 1.35 takes about a fifth
+   * off that for a surface that lives two and a half seconds and is covered by
+   * grain anyway.
    */
-  texSize: 1024,
-  spectralSamples: 12,
-  dprMax: 1.5,
+  texSize: 768,
+  spectralSamples: 11,
+  dprMax: 1.35,
 
   /**
    * Intro timing, ms.
@@ -201,8 +254,8 @@ export const LOGO_REVEAL = {
    * `maxHoldMs` is the ceiling that makes that safe: whatever happens to the
    * field build, the page is never held longer than this.
    */
-  holdMs: 2500,
-  maxHoldMs: 4200,
+  holdMs: 2100,
+  maxHoldMs: 3600,
 
   /**
    * The handover, which is the other half of what was wrong.
@@ -230,6 +283,16 @@ export const LOGO_REVEAL = {
    * than being dropped into it.
    */
   exitMs: 1150,
-  /** How long to wait for the reveal before falling back to the static logo. */
+  /**
+   * How long to wait for the reveal before falling back to the static logo.
+   *
+   * Dead, and kept only so nothing that reads this config breaks. The still
+   * mark is no longer something the intro waits to need: it is drawn under the
+   * canvas from the first frame and uncovered when the canvas goes, so there is
+   * no window in which the screen is empty and nothing to be patient about.
+   * See logo-intro.tsx.
+   *
+   * @deprecated superseded by the under-canvas still mark.
+   */
   patienceMs: 900,
 } as const;

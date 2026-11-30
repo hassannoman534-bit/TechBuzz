@@ -99,20 +99,37 @@ export const SHEET = {
   segY: 44,
 } as const;
 
-/** Warm stock and gold. The sheet is the one warm object on a cold page. */
+/**
+ * Cool stock and brand accent.
+ *
+ * This was warm: cream paper, sepia ink, gold rules, on the principle that the
+ * sheet should be the one warm object on a cold page. It read as a different
+ * site. On #030712 a cream rectangle is the brightest and the only warm thing
+ * on the screen, so instead of landing as the artefact the page had been
+ * building towards it landed as something pasted in from somewhere else.
+ *
+ * So the sheet is still paper, with the same light-to-shade diagonal and the
+ * same hierarchy, in the page's own range: a cool blue-grey stock, navy ink,
+ * and the brand violet where the gold was. Still unmistakably a letter, no
+ * longer a visitor.
+ *
+ * The three accent keys keep their old names. They are referenced from
+ * paint-letter.ts, static-letter.tsx and belief-letter.tsx, and renaming them
+ * across four files buys nothing a comment does not.
+ */
 export const PAPER = {
   /** Stock, light to shade. Painted as a soft diagonal so the sheet is never flat. */
-  stockLight: "#f7f2e7",
-  stockMid: "#f1ebdc",
-  stockShade: "#e4dac6",
-  /** Body ink. Near black, warmed, so it sits on paper rather than on screen. */
-  ink: "#241d14",
-  inkSoft: "#5a4e3c",
-  inkFaint: "#8d8069",
-  /** Gold, for rules, the vertical word, the label and the seal. */
-  gold: "#a9811f",
-  goldSoft: "#c9a34a",
-  goldPale: "#e4cd94",
+  stockLight: "#eaeefa",
+  stockMid: "#dfe5f5",
+  stockShade: "#c7d0e8",
+  /** Body ink. Near black, cooled, so it sits on paper rather than on screen. */
+  ink: "#121a31",
+  inkSoft: "#3c4867",
+  inkFaint: "#707b99",
+  /** Accent, for rules, the vertical word, the label and the seal. Brand violet. */
+  gold: "#5748c9",
+  goldSoft: "#7b61ff",
+  goldPale: "#aeb8ff",
 } as const;
 
 /**

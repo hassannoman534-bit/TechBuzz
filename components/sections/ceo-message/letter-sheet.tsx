@@ -156,6 +156,11 @@ type SheetProps = {
   focus: MotionValue<number>;
   /** 0 on the first line, 1 on the last. The runway's scroll progress. */
   read: MotionValue<number>;
+  /**
+   * Fired once the sheet has actually been drawn, not merely mounted. The
+   * section holds the static letter in the slot until this arrives.
+   */
+  onFirstFrame?: () => void;
 };
 
 /**
@@ -176,12 +181,44 @@ type Uniforms = {
   uStock: { value: THREE.Color };
 };
 
-function Sheet({ fonts, progress, pointer, rest, focus, read }: SheetProps): React.ReactElement {
+function Sheet({
+  fonts,
+  progress,
+  pointer,
+  rest,
+  focus,
+  read,
+  onFirstFrame,
+}: SheetProps): React.ReactElement {
   const mesh = useRef<THREE.Mesh>(null);
-  const { gl, viewport, size } = useThree();
+  const { gl, viewport, size, invalidate } = useThree();
 
-  // Painted once. The texture is the expensive part of this component and it
-  // never changes, so it is built on mount and disposed on unmount.
+  /*
+    Painted once, synchronously, and deliberately back to being so.
+
+    An earlier pass moved this into an effect behind a requestAnimationFrame, to
+    keep a 1600 by 2262 canvas paint and its mipmap upload off the frame that
+    mounts this component. It rendered a black sheet, and the reason is worth
+    leaving here so nobody tries it again the same way.
+
+    The `fonts` prop is built inline by the section as
+    `{ display: display!, serif: serif!, hand: hand!, ui: ui! }`, so it is a new
+    object on every one of its renders. With `fonts` in an effect's dependency
+    list, every parent render re-ran the effect, and the cleanup disposed the
+    texture the material was still pointing at. The section re-renders as a
+    matter of course — not least when this very component reports its first
+    frame — so the sheet lost its stock to a dispose it could not be sure of
+    recovering from, and drew the empty texture: a dark rectangle with grain and
+    sheen and no letter on it.
+
+    A useMemo cannot have that problem. The texture exists before the mesh that
+    uses it is ever returned, nothing can dispose it out from under a live
+    material, and `uMap` is never null at compile time. The cost it was moved to
+    avoid is real but it is paid off screen: the canvas is armed 40% of a
+    viewport before the section arrives, so the paint lands on a frame nobody is
+    looking at. That was never the bug being fixed here. The late sheet was
+    frameloop="never" drawing no frames at all, which is fixed below.
+  */
   const texture = useMemo(() => {
     const tex = new THREE.CanvasTexture(paintLetter(fonts, READER.texScale));
     tex.colorSpace = THREE.SRGBColorSpace;
@@ -206,10 +243,17 @@ function Sheet({ fonts, progress, pointer, rest, focus, read }: SheetProps): Rea
       uSheenSpread: { value: LETTER_MOTION.sheenSpread },
       uSheenStrength: { value: LETTER_MOTION.sheenStrength },
       uGrain: { value: LETTER_MOTION.grain },
-      uStock: { value: new THREE.Color("#efe8d9") },
+      // The stock's own colour, which the shader tints the lit side with. Cool,
+      // to match PAPER: a warm value here put the old cream back on a sheet
+      // whose texture is now blue grey.
+      uStock: { value: new THREE.Color("#e3e9f7") },
     }),
     [texture],
   );
+
+  // One draw as soon as there is something to draw. Off screen the loop is on
+  // demand, so without this the first frame waits for the section to arrive.
+  useEffect(() => invalidate(), [invalidate, texture]);
 
   // Spring state lives in refs. A sheet that re rendered React on every frame
   // of its own settle would cost more than the shader it is driving.
@@ -217,9 +261,26 @@ function Sheet({ fonts, progress, pointer, rest, focus, read }: SheetProps): Rea
   const vel = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const lift = useRef(0);
 
+  /*
+    One tick behind the first draw.
+
+    useFrame runs before the renderer draws, so reporting on the very first
+    tick would tell the section the sheet is up while the frame holding it is
+    still being composited, and the static letter would start leaving a frame
+    early. Counting to two costs nothing and means the handover happens over
+    something that is definitely on screen.
+  */
+  const ticks = useRef(0);
+
   useFrame((state, rawDelta) => {
     const m = mesh.current;
     if (!m) return;
+
+    if (ticks.current < 2) {
+      ticks.current += 1;
+      if (ticks.current === 2) onFirstFrame?.();
+      else invalidate();
+    }
 
     // A tab that was backgrounded hands back one enormous delta. Left
     // unclamped it throws the spring across its own travel in a single step.
@@ -363,6 +424,8 @@ export type LetterSheetProps = {
   /** True only while the sheet is actually on screen. Drives the render loop. */
   onScreen: boolean;
   onLost?: () => void;
+  /** Fired once the sheet has been drawn, so the static letter can stand down. */
+  onFirstFrame?: () => void;
 };
 
 /**
@@ -378,6 +441,7 @@ export function LetterSheet({
   read,
   onScreen,
   onLost,
+  onFirstFrame,
 }: LetterSheetProps): React.ReactElement {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -411,7 +475,23 @@ export function LetterSheet({
           the sheet costs nothing and there is no risk of thrashing a context
           on a page that has already had to be trimmed to two of them.
         */
-        frameloop={onScreen ? "always" : "never"}
+        /*
+          "demand", not "never", and this is the fix for the letter arriving
+          seconds late.
+
+          The canvas is mounted well before the section arrives, which is
+          deliberate: it means the texture is painted and the context is warm by
+          the time anyone reaches it. But at that moment the sheet is not on
+          screen, and under "never" R3F does not render a single frame, so the
+          canvas sat there blank with nothing to show and the slot under the
+          heading was empty until the loop was started by something else.
+
+          On demand it draws when it is asked to and not otherwise, so the first
+          frame lands as soon as the stock is painted, off screen, at no
+          recurring cost. The saving this gate exists for is untouched: scrolled
+          past, the sheet still renders nothing at all.
+        */
+        frameloop={onScreen ? "always" : "demand"}
         // See READER.dprMax: the canvas covers the stage now, not a 420px box,
         // so the old ceiling of 2 bought grain nobody can see at four times the
         // fragments on a retina screen.
@@ -435,6 +515,7 @@ export function LetterSheet({
           rest={rest}
           focus={focus}
           read={read}
+          onFirstFrame={onFirstFrame}
         />
       </Canvas>
     </div>

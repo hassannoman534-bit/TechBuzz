@@ -1,7 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { animate, motion, useInView, useMotionValue, useScroll, useTransform } from "framer-motion";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useScroll,
+  useTransform,
+} from "framer-motion";
 import { useLenis } from "lenis/react";
 import { cn } from "@/lib/utils";
 import { useFinePointer } from "@/lib/use-fine-pointer";
@@ -18,8 +26,8 @@ import { useResolvedFont } from "./use-resolved-font";
  * The belief letter, between the message stage and the sign off.
  *
  * The page reads idea, argument, object, signature. This is the object: the
- * sheet the message was transcribed from, warm paper on a cold page, the only
- * thing here anyone can pick up.
+ * sheet the message was transcribed from, the only thing here anyone can pick
+ * up.
  *
  * Three render paths, in order of preference:
  *   1. the live sheet, for a fine pointer on a wide screen,
@@ -77,6 +85,20 @@ export function BeliefLetter(): React.ReactElement {
 
   const [lost, setLost] = useState(false);
   const handleLost = useCallback(() => setLost(true), []);
+
+  /*
+    Whether the live sheet has drawn anything yet.
+
+    Mounting it is not the same as it having something on screen, and the gap
+    between the two was wide enough to watch: the static letter was swapped out
+    the instant the live path became possible, and the slot under the heading
+    then stayed empty while the texture was painted, uploaded and waited for a
+    render loop that was switched off. Until this is true the static letter is
+    still in the slot, so there is no moment at which the page is showing a
+    heading over nothing.
+  */
+  const [sheetDrawn, setSheetDrawn] = useState(false);
+  const handleFirstFrame = useCallback(() => setSheetDrawn(true), []);
 
   // All four faces are already loaded site wide. ctx.font cannot parse a CSS
   // variable, so each one is read off a probe before the sheet is painted.
@@ -191,10 +213,20 @@ export function BeliefLetter(): React.ReactElement {
     [lenis],
   );
 
+  /*
+    The runway first, the zoom on the next frame.
+
+    Both used to be set in one commit, which put a 150svh change in document
+    height, the Lenis resize that follows it and the first frames of the zoom
+    spring on the same tick. The reflow is unavoidable, the zoom landing in the
+    middle of it is not: a frame's separation lets the layout settle and the
+    spring start against a page that has stopped moving under it. This is the
+    hitch on the click.
+  */
   const openReader = useCallback((): void => {
     if (!canRead) return;
     setRunway(true);
-    setReading(true);
+    requestAnimationFrame(() => setReading(true));
   }, [canRead]);
 
   const closeReader = useCallback((): void => {
@@ -396,6 +428,7 @@ export function BeliefLetter(): React.ReactElement {
               read={read}
               onScreen={onScreen}
               onLost={handleLost}
+              onFirstFrame={handleFirstFrame}
             />
           )}
         </motion.div>
@@ -433,12 +466,23 @@ export function BeliefLetter(): React.ReactElement {
           */}
           <motion.div
             ref={slotRef}
-            className="relative mt-[clamp(1rem,3vh,2rem)]"
+            /*
+              Closer to the heading than it was. The two are one lockup, a
+              caption and the thing it names, and at 3vh on a tall window they
+              were a third of the stage apart with nothing in between.
+            */
+            className="relative mt-[clamp(0.7rem,1.9vh,1.35rem)]"
             style={{
               // Measured, not guessed. At 62svh the whole section came to 871px
               // and ran past the bottom of a 835px laptop window, so the sheet
               // was cut in half exactly where someone would reach to drag it.
               // 56svh brings the section to about 700 and leaves it room.
+              //
+              // Briefly 60svh, to close the gap under the heading. That put the
+              // sheet's lower edge straight through the cue line below it, so
+              // the clearance this number exists to protect is at the bottom as
+              // well as at the window. The gap above is closed by the margin
+              // instead, which costs nothing.
               height: "min(56svh, 32rem)",
               aspectRatio: "1 / 1.42",
               maxWidth: "86vw",
@@ -450,12 +494,42 @@ export function BeliefLetter(): React.ReactElement {
               className="pointer-events-none absolute inset-0 -z-10"
               style={{
                 opacity: reduce ? 0.4 : mounted ? glow : 0.25,
+                // Cool, with the stock's own blue nearest the sheet. The warm
+                // gold that used to be here was the brightest thing in the
+                // section and lit the void around a sheet that is no longer
+                // warm.
                 background:
-                  "radial-gradient(60% 50% at 50% 52%, rgba(201,163,74,0.2), rgba(123,97,255,0.08) 45%, rgba(3,7,18,0) 72%)",
+                  "radial-gradient(60% 50% at 50% 52%, rgba(123,97,255,0.22), rgba(91,124,255,0.10) 45%, rgba(3,7,18,0) 72%)",
                 filter: "blur(18px)",
                 transform: "scale(1.35)",
               }}
             />
+
+            {/*
+              The stand-in, and the reason the slot is never empty.
+
+              The static letter is real HTML and costs nothing to draw, so it
+              holds the sheet's place from first paint and leaves only once the
+              live sheet has reported a drawn frame. It crossfades rather than
+              cuts, and the live sheet rests at a slight angle while this one is
+              square, so what the eye sees is the paper settling into the room
+              rather than one picture being exchanged for another.
+            */}
+            {sheetLive && (
+              <AnimatePresence>
+                {!sheetDrawn && (
+                  <motion.div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0"
+                    initial={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={reduce ? { duration: 0.01 } : { duration: 0.4, ease: EASE }}
+                  >
+                    <StaticLetter />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            )}
 
             {sheetLive ? (
               /*
@@ -554,6 +628,13 @@ export function BeliefLetter(): React.ReactElement {
         {pinned && (
           <div
             aria-hidden
+            /*
+              Back on the floor of the stage, where it was. Lifting it to 6vh to
+              bring it nearer the sheet put it underneath the sheet instead: the
+              paper rests at an angle, so its lower corner reaches further down
+              than its height suggests, and the cue ended up printed across it.
+              The distance here is the clearance, not a gap to be closed.
+            */
             className="pointer-events-none absolute inset-x-0 bottom-[clamp(1rem,3.5vh,2.25rem)] z-30 grid place-items-center"
           >
             <motion.span
