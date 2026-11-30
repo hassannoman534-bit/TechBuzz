@@ -12,6 +12,13 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    /*
+      Skill tooling, not app code. These are standalone CommonJS and ESM
+      scripts run by hand, so every one of them tripped
+      @typescript-eslint/no-require-imports for using the module system it is
+      actually written in. Fifteen errors, none of them about this app.
+    */
+    ".claude/**",
   ]),
 ]);
 

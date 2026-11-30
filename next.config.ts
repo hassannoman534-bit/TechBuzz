@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    /*
+      Set by `next upgrade --agent=security` on the 16.4.0 → 16.4.6 update.
+      It records that this app's last agent-run upgrade was a security one, so
+      the CLI stops interrupting builds with the advisory notice it was raising
+      on every `next build`.
+    */
     agentUpgrade: "security",
   },
   cacheComponents: true,
