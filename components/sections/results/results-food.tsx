@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRef } from "react";
 import { ArrowUpRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Micro } from "./micro";
 import { useFinePointer } from "@/lib/use-fine-pointer";
 import type { Result } from "./results.config";
 import { BY_LINE } from "./results.config";
 import { CountUp } from "./count-up";
 import { NAV_GLASS } from "./glass";
-import { RiseWords } from "./rise-words";
+import { GlowingText } from "@/components/ui/glowing-text";
 
 type ResultsFoodProps = {
   sultan: Result;
@@ -28,8 +29,8 @@ export function ResultsFood({ sultan, qissah, onSelect }: ResultsFoodProps) {
     <section className="relative mx-auto max-w-[1440px] px-[clamp(1.25rem,5vw,4rem)] pt-[clamp(5rem,12vh,9rem)]">
       <div className="flex flex-wrap items-end justify-between gap-8">
         <div>
-          <p className="mb-5 font-footer-text text-[0.72rem] uppercase tracking-[0.22em] text-white/45">( Food, with FoodBuzz )</p>
-          <RiseWords lines={["Restaurants people", "queue for."]} accentFrom={1} className="text-[clamp(2.4rem,5.6vw,5rem)] text-white" />
+          <Micro rule className="mb-6">Food, with FoodBuzz</Micro>
+          <GlowingText lines={["Restaurants people", "queue for."]} className="text-[clamp(2.4rem,5.6vw,5rem)] text-white" />
         </div>
         <p className="max-w-[36ch] font-footer-text text-[0.95rem] leading-[1.55] text-white/55">
           {BY_LINE.foodbuzz}. Ratings, reviews and views are public: search either restaurant and check them.
@@ -110,8 +111,8 @@ function FoodCard({ result: r, onSelect, variant }: { result: Result; onSelect: 
       )}
 
       <div className="relative flex items-start justify-between gap-4">
-        <p className="font-footer-text text-[0.72rem] uppercase tracking-[0.2em] text-white/60">{r.place}</p>
-        <span className={cn(NAV_GLASS, "rounded-full px-3 py-1.5 font-footer-text text-[0.72rem] text-white/80")}>with FoodBuzz</span>
+        <Micro className="text-white/60">{r.place}</Micro>
+        <span className={cn(NAV_GLASS, "shrink-0 rounded-full px-3.5 py-2")}><Micro className="text-white/75">with FoodBuzz</Micro></span>
       </div>
 
       {variant === "gold" && (

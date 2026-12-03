@@ -29,9 +29,12 @@ export function ResultsPeaks({ scope, onScope }: ResultsPeaksProps) {
     let t = 0;
     const measure = () => {
       const cw = el.clientWidth;
-      const stacked = cw < 560;
-      const raw = stacked ? Math.min(360, cw) : Math.min(340, (cw - 28) / 2);
-      const w = Math.max(220, Math.round(raw / 10) * 10);
+      const stacked = cw < 440;
+      // Height matters as much as width: a 696 by 540 card plus its step must still leave the
+      // headline and the figures their rows on a 650px laptop screen.
+      const byHeight = (window.innerHeight - (stacked ? 300 : 390)) / (stacked ? 2.9 : 1.52);
+      const raw = Math.min(stacked ? 340 : 340, stacked ? cw : (cw - 28) / 2, byHeight);
+      const w = Math.max(160, Math.round(raw / 10) * 10);
       setFit((p) => (p && p.w === w && p.stacked === stacked ? p : { w, stacked }));
     };
     measure();
@@ -40,8 +43,10 @@ export function ResultsPeaks({ scope, onScope }: ResultsPeaksProps) {
       t = window.setTimeout(measure, 120);
     });
     ro.observe(el);
+    window.addEventListener("resize", measure);
     return () => {
       ro.disconnect();
+      window.removeEventListener("resize", measure);
       window.clearTimeout(t);
     };
   }, []);
@@ -91,7 +96,7 @@ export function ResultsPeaks({ scope, onScope }: ResultsPeaksProps) {
           </div>
         </div>
       ) : (
-        <div aria-hidden className="h-[clamp(28rem,60vh,40rem)]" />
+        <div aria-hidden className="h-[clamp(18rem,42vh,30rem)]" />
       )}
     </div>
   );

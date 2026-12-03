@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 import { Globe, MapPin } from "lucide-react";
 import { LiquidNavbar, type LiquidNavItem } from "@/components/ui/liquid-glass-navbar";
+import { cn } from "@/lib/utils";
 import type { Scope } from "./results.config";
 import { NAV_GLASS } from "./glass";
-import { cn } from "@/lib/utils";
 
 const ICON = { size: 17, strokeWidth: 1.8 } as const;
 const ITEMS: LiquidNavItem[] = [
@@ -23,60 +22,74 @@ type ResultsDockProps = {
 };
 
 /**
- * The market switch, docked at the bottom of the screen: the navbar's own water pill (same
- * component, same glass, same drop) with two items, plus a glass chip with the live count.
- * It slides away while the closing call to action is on screen, so it never sits on top of it.
+ * The market switch, docked at the foot of the screen.
+ *
+ * It is mounted for the life of the page and only ever moves: the pill owns a WebGL canvas, and
+ * mounting it on a scroll threshold meant a new context, a new shader and a visible flash every
+ * time it appeared. Now it slides out of view instead, with pointer events and tab focus removed
+ * while it is away. It stays out over the hero, where the two cards already carry the same switch,
+ * and over the closing call to action, where it would sit on top of the buttons.
  */
 export function ResultsDock({ scope, onScope, count, markets }: ResultsDockProps) {
-  const [atEnd, setAtEnd] = useState(false);
-  const [ready, setReady] = useState(false);
+  const [shown, setShown] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
 
-  // Out of the way over the hero (the chart menus switch markets there), in once the page moves.
   useEffect(() => {
+    let atEnd = false;
+    let past = false;
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      setShown((s) => (s === (past && !atEnd) ? s : past && !atEnd));
+    };
     const onScroll = () => {
-      const past = window.scrollY > window.innerHeight * 0.55;
-      setReady((r) => (r === past ? r : past));
+      past = window.scrollY > window.innerHeight * 0.72;
+      if (!raf) raf = requestAnimationFrame(apply);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     const end = document.querySelector("[data-results-end]");
-    const io = new IntersectionObserver(([e]) => setAtEnd(e.isIntersecting), { threshold: 0.15 });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        atEnd = e.isIntersecting;
+        if (!raf) raf = requestAnimationFrame(apply);
+      },
+      { threshold: 0, rootMargin: "0px 0px -35% 0px" },
+    );
     if (end) io.observe(end);
     return () => {
       window.removeEventListener("scroll", onScroll);
       io.disconnect();
+      cancelAnimationFrame(raf);
     };
   }, []);
 
-  const show = ready && !atEnd;
-
   return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          key="dock"
-          className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3"
-          initial={{ opacity: 0, y: 28 }}
-          animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }}
-          exit={{ opacity: 0, y: 20, transition: { duration: 0.25, ease: [0.4, 0, 1, 1] } }}
-        >
-          <div className="pointer-events-auto flex items-center gap-2">
-            <LiquidNavbar
-              tone="dark"
-              compact={false}
-              dropInset={3}
-              ariaLabel="Choose markets"
-              items={ITEMS}
-              active={SCOPES.indexOf(scope)}
-              onSelect={(i) => onScope(SCOPES[i])}
-            />
-            <div className={cn(NAV_GLASS, "hidden h-[50px] items-center gap-3 rounded-full px-5 text-[0.8rem] text-white/70 sm:flex")}>
-              <span className="font-footer-display text-[1.05rem] font-semibold text-white tabular-nums">{count}</span>
-              <span className="whitespace-nowrap">results · {markets}</span>
-            </div>
-          </div>
-        </motion.div>
+    <div
+      ref={wrap}
+      aria-hidden={!shown}
+      className={cn(
+        "pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3",
+        "transition-[transform,opacity] duration-[520ms] ease-[cubic-bezier(.16,1,.3,1)] will-change-transform",
+        shown ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-[160%] opacity-0",
       )}
-    </AnimatePresence>
+      inert={!shown}
+    >
+      <div className={cn("flex items-center gap-2", shown && "pointer-events-auto")}>
+        <LiquidNavbar
+          tone="dark"
+          compact={false}
+          dropInset={3}
+          ariaLabel="Choose markets"
+          items={ITEMS}
+          active={SCOPES.indexOf(scope)}
+          onSelect={(i) => onScope(SCOPES[i])}
+        />
+        <div className={cn(NAV_GLASS, "hidden h-[50px] items-center gap-3 rounded-full px-5 text-[0.8rem] text-white/70 sm:flex")}>
+          <span className="font-footer-display text-[1.05rem] font-semibold tabular-nums text-white">{count}</span>
+          <span className="whitespace-nowrap">results · {markets}</span>
+        </div>
+      </div>
+    </div>
   );
 }

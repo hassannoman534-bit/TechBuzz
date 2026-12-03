@@ -1,10 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 import { ArcGallery, type ArcItem } from "@/components/ui/arc-gallery";
+import { GlowingText } from "@/components/ui/glowing-text";
 import { paintPoster } from "./result-poster";
+import { Micro } from "./micro";
 import type { Result, Scope } from "./results.config";
+import { MARKETS } from "./results.config";
 
 type ResultsArcProps = {
   scope: Scope;
@@ -13,9 +16,10 @@ type ResultsArcProps = {
 };
 
 /**
- * The featured results on the Arc Gallery. The section pins for a few screens and page scroll
- * runs the strip through it, so Lenis keeps the page moving; drag and throw still work, and a
- * click opens the result in the drawer. Posters are painted once per market switch.
+ * The featured results, on the arc. The section pins for a few screens and page scroll runs the
+ * strip through it, so Lenis keeps driving the page; drag and throw still work, and a click opens
+ * the result. The row sits low enough that the heading band above it is never crossed by a panel
+ * title, and each poster is painted once per market switch.
  */
 export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
   const track = useRef<HTMLDivElement>(null);
@@ -31,7 +35,7 @@ export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
         items: items.map((r, i) => ({
           image: images[i],
           title: r.client,
-          caption: `${r.place}. ${r.channel}, ${r.period}.`,
+          caption: `${r.market ? MARKETS[r.market].name : r.place} · ${r.channel}`,
         })),
       });
     });
@@ -43,37 +47,31 @@ export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
   const live = panels && panels.scope === scope ? panels.items : null;
 
   return (
-    <section
-      ref={track}
-      aria-label="Featured results"
-      className="relative font-footer-display"
-      style={{ height: `${100 + travel * 40}svh` }}
-    >
-      <div className="sticky top-0 h-svh" data-cursor="explore">
+    <section ref={track} aria-label="Featured results" className="relative" style={{ height: `${100 + travel * 40}svh` }}>
+      <div className="sticky top-0 h-svh overflow-hidden" data-cursor="explore">
+        <Band count={items.length} scope={scope} />
         {live ? (
           <ArcGallery
             key={scope}
             items={live}
             track={track}
             travel={travel}
+            centerY={0.13}
+            fit={0.6}
             accent="#e7eaf3"
-            ink="rgba(231,234,243,0.55)"
+            ink="rgba(231,234,243,0.5)"
             titleWeight={500}
             captionWeight={400}
             ratio={1.48}
             parallax={0.5}
             onSelect={(i) => onSelect(items[i])}
-          >
-            <ArcHeading count={items.length} scope={scope} />
-          </ArcGallery>
+            cursor={<OpenCursor />}
+          />
         ) : (
-          <div className="relative h-svh">
-            <ArcHeading count={items.length} scope={scope} />
-            <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center gap-6 opacity-40">
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="aspect-[1.48] w-[min(34vw,520px)] animate-pulse rounded-[10px] bg-white/[0.04]" />
-              ))}
-            </div>
+          <div className="absolute inset-x-0 top-[58%] flex -translate-y-1/2 justify-center gap-6 opacity-30">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="aspect-[1.48] w-[min(34vw,500px)] animate-pulse rounded-[10px] bg-white/[0.04]" />
+            ))}
           </div>
         )}
       </div>
@@ -81,25 +79,40 @@ export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
   );
 }
 
-function ArcHeading({ count, scope }: { count: number; scope: Scope }) {
+/** The heading band. It owns the top of the screen; the strip starts below it. */
+function Band({ count, scope }: { count: number; scope: Scope }) {
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] mx-auto flex max-w-[1440px] items-end justify-between px-[clamp(1.25rem,5vw,4rem)] pt-[clamp(5.5rem,11svh,7.5rem)]">
-      <motion.h2
-        className="font-footer-display text-[clamp(1.9rem,3.6vw,3rem)] font-medium leading-[1.05] tracking-[-0.03em] text-white"
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {scope === "international" ? "Featured, worldwide." : "Featured, in Pakistan."}{" "}
-        <span className="text-white/40 [@media(pointer:coarse)]:hidden">Scroll or drag.</span>
-        <span className="hidden text-white/40 [@media(pointer:coarse)]:inline">Swipe to browse.</span>
-      </motion.h2>
-      <p className="hidden text-right font-footer-text text-[0.78rem] uppercase tracking-[0.22em] text-white/45 md:block">
-        {String(count).padStart(2, "0")} featured
-        <br />
-        Click one to open it
-      </p>
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] mx-auto max-w-[1440px] px-[clamp(1.25rem,5vw,4rem)] pt-[clamp(5rem,10.5svh,7rem)]">
+      <div className="flex items-end justify-between gap-6 border-b border-white/[0.07] pb-[clamp(0.75rem,1.6vh,1.25rem)]">
+        <div>
+          <Micro rule className="mb-4">Featured</Micro>
+          <GlowingText
+            key={scope}
+            lines={[scope === "international" ? "Featured, worldwide." : "Featured, in Pakistan."]}
+            leading={1.05}
+            className="text-[clamp(1.75rem,3.4vw,2.9rem)]"
+          />
+        </div>
+        <div className="hidden shrink-0 text-right sm:block">
+          <Micro className="text-white/40">{String(count).padStart(2, "0")} results</Micro>
+          <p className="mt-2 font-footer-text text-[0.78rem] text-white/35">
+            <span className="[@media(pointer:coarse)]:hidden">Scroll or drag · click to open</span>
+            <span className="hidden [@media(pointer:coarse)]:inline">Swipe · tap to open</span>
+          </p>
+        </div>
+      </div>
     </div>
+  );
+}
+
+/** Follows the pointer over a panel: the navbar's glass, with the one word that matters. */
+function OpenCursor() {
+  return (
+    <span className="grid h-[4.5rem] w-[4.5rem] place-items-center rounded-full border border-white/25 bg-[rgba(10,12,30,0.4)] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.25),0_18px_40px_-16px_rgba(0,0,0,0.9)] backdrop-blur-[10px] backdrop-saturate-150">
+      <span className="flex flex-col items-center gap-0.5">
+        <ArrowUpRight size={15} className="text-[#9befff]" />
+        <span className="font-footer-text text-[0.62rem] uppercase tracking-[0.2em]">Open</span>
+      </span>
+    </span>
   );
 }

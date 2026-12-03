@@ -15,7 +15,7 @@ import {
 import { ResultsArc } from "./results-arc";
 import { ResultsCta } from "./results-cta";
 import { ResultsDock } from "./results-dock";
-import { ResultsDrawer } from "./results-drawer";
+import { ResultsDetail } from "./results-detail";
 import { ResultsFood } from "./results-food";
 import { ResultsHero } from "./results-hero";
 import { ResultsLedger } from "./results-ledger";
@@ -116,7 +116,7 @@ export function ResultsExperience() {
 
       <ResultsCta />
       <ResultsDock scope={scope} onScope={pick} count={all.length} markets={marketLabel} />
-      <ResultsDrawer result={open} list={drawerList} onClose={close} onStep={step} />
+      <ResultsDetail result={open} list={drawerList} onClose={close} onStep={step} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
+import { GlowingText } from "@/components/ui/glowing-text";
 
 export type PageHeroContent = {
   /** Small label above the heading, e.g. "Careers" (optional) */
@@ -73,30 +74,14 @@ export function PageHero({ content, className, children, heading }: PageHeroProp
         )}
 
         {heading ?? (
-        <h1 className="font-footer-display text-[clamp(2.75rem,13vw,5rem)] md:text-[clamp(3.5rem,6.7vw,8.25rem)] font-medium leading-[1.02] tracking-[-0.045em]">
-          <span className="sr-only">{content.lines.join(" ")}</span>
-          {content.lines.map((line, l) => {
-            const words = line.split(" ");
-            return (
-              <span key={`${line}-${l}`} aria-hidden className="-mb-[0.12em] block overflow-hidden pb-[0.12em]">
-                {words.map((word, w) => (
-                  <span key={`${word}-${w}`}>
-                    <motion.span
-                      className="inline-block will-change-transform"
-                      style={{ transformOrigin: "0% 100%" }}
-                      initial={reduce ? false : { y: "112%", rotate: 4 }}
-                      animate={{ y: "0%", rotate: 0 }}
-                      transition={{ duration: 1.35, ease: EASE, delay: 0.2 + l * 0.14 + w * 0.05 }}
-                    >
-                      {word}
-                    </motion.span>
-                    {w < words.length - 1 && " "}
-                  </span>
-                ))}
-              </span>
-            );
-          })}
-        </h1>
+          <GlowingText
+            as="h1"
+            trigger="mount"
+            delay={0.18}
+            lines={content.lines}
+            leading={1.02}
+            className="text-[clamp(2.75rem,13vw,5rem)] md:text-[clamp(3.5rem,6.7vw,8.25rem)]"
+          />
         )}
 
         <motion.p
