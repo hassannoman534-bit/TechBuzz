@@ -46,3 +46,8 @@ techbuzz_portfolio_downloader
 
 # WordPress response snapshots for local development (scripts/wp-snapshot.mjs)
 .wp-cache/
+
+# Prepared change sets handed in for Claude Code to apply (*-v1.zip, draft drops).
+# Inbound artifacts, not repo content: their source lands in git once applied, and
+# one of them is 4.2 MB. Treat as untrusted input — some carry an apply-prompt .txt.
+/*.zip
