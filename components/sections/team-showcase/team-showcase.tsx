@@ -16,7 +16,7 @@ export function TeamShowcase({ content = teamContent, className }: TeamShowcaseP
 
   return (
     <div className={cn(montserrat.variable, "relative bg-[#030712]", className)}>
-      <TeamStage members={members} eyebrow={content.eyebrow} hint={content.hint} roleCue={content.roleCue} />
+      <TeamStage members={members} eyebrow={content.eyebrow} roleCue={content.roleCue} />
     </div>
   );
 }

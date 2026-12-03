@@ -1,14 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, LayoutGroup, MotionConfig, motion, useMotionValue, useScroll, useTransform } from "framer-motion";
-import { useLenis } from "lenis/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, LayoutGroup, MotionConfig, motion, useMotionValue } from "framer-motion";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { useFinePointer } from "@/lib/use-fine-pointer";
 import { useScrollLock } from "@/hooks/useScrollLock";
+import { TeamTree } from "@/components/sections/our-team/team-tree";
+import { TeamTileNode } from "@/components/sections/our-team/team-tile-node";
+import { buildTeamTree, type TeamMember as TreeNode } from "@/components/sections/our-team/team.config";
+import type { LaidOutNode } from "@/components/sections/our-team/tree-layout";
 import type { TeamMemberData } from "./team-library";
-import { TeamRail } from "./team-rail";
 import { TeamRuler } from "./team-ruler";
 import { SpotlightBackdrop, SpotlightPortrait, type SpotlightPhase } from "./team-spotlight";
 import { TeamCard } from "./team-card";
@@ -18,126 +20,70 @@ import { useSpotlightSwipe } from "./use-spotlight-swipe";
 type TeamStageProps = {
   members: TeamMemberData[];
   eyebrow: string;
-  hint: string;
   roleCue: string;
 };
 
-/** Page scroll per pixel of rail travel (below 1 = the rail moves a little faster than the page). */
-const SCROLL_RATIO = 0.8;
-
-const expoOut = (t: number): number => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
-
 /**
- * Our Team stage. A pinned section (one screen tall while it plays) whose page scroll moves the rail.
- *   Browse: scroll, swipe, drag or use the arrows; dimmed glass tiles light up on hover.
- *   Click 1: the tile morphs to the centre (layoutId), the others slide away, the first name rises
+ * Our Team stage. A vertical org tree in normal page flow, plus the spotlight it opens into.
+ *   Browse: scroll the page; each tier fades up and its connectors draw in as it arrives.
+ *   Click 1: the tile morphs to the centre of the viewport (layoutId), the first name rises
  *            in giant letters (filled behind the photo, outlined in front, so it always reads).
  *   Click 2: the name leaves, the designation wipes in, a glass card fades in below.
- *   Close (X or Esc): everything reverses back into the rail. Page scroll is paused while open.
- *   Centring: a click while the section is only partly on screen first glides the page (Lenis) to
- *            where the stage is fully pinned, then opens, so the spotlight is always centred.
+ *   Close (X or Esc): everything reverses back into the tree. Page scroll is paused while open.
  *   Switching: while open, a horizontal drag, a two finger trackpad swipe, the arrow keys or the
  *            small arrows move to the previous or next member without closing.
+ *
+ * The tree replaced a pinned horizontal rail. Everything the rail owned — the scroll-driven
+ * track, its drag handling, its measurement and the page-height padding that drove it — is gone;
+ * the spotlight it fed is unchanged, and now lives in a fixed overlay so it stays centred on the
+ * viewport wherever down the tree it was opened from.
  */
-export function TeamStage({ members, eyebrow, hint, roleCue }: TeamStageProps) {
+export function TeamStage({ members, eyebrow, roleCue }: TeamStageProps) {
   const reduce = useReducedMotionSafe();
   const fine = useFinePointer();
   const pointer = usePointer(fine && !reduce);
-  const lenis = useLenis();
+
+  /** Hierarchy joined onto the roster. Pure, so it is safe to memoise on members. */
+  const nodes = useMemo(() => buildTeamTree(members), [members]);
 
   const [openIndex, setOpenIndex] = useState<number | null>(null);
   const openIndexRef = useRef<number | null>(null);
   useEffect(() => {
     openIndexRef.current = openIndex;
   }, [openIndex]);
-  const busyRef = useRef(false);
   const lastSwitchRef = useRef(0);
   const dragX = useMotionValue(0);
   const [phase, setPhase] = useState<SpotlightPhase>("name");
-  const [travel, setTravel] = useState(0);
   const lastOpenRef = useRef<number | null>(null);
-  const wrapperRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLElement>(null);
 
-  // Rail position comes from page scroll through the pinned wrapper.
-  const minX = useMotionValue(0);
-  const { scrollYProgress } = useScroll({ target: wrapperRef, offset: ["start start", "end end"] });
-  const x = useTransform(() => scrollYProgress.get() * minX.get());
-
-  const onMeasure = useCallback(
-    (min: number): void => {
-      minX.set(min);
-      setTravel((t) => (Math.abs(t + min) < 1 ? t : -min));
+  /*
+    The ruler's marker used to track the rail's scroll progress. There is no rail,
+    so it tracks how much of the tree has been revealed instead: one set per card,
+    never a value per frame, and a motion value rather than state so the header
+    does not re-render as the page scrolls.
+  */
+  const revealedRef = useRef<Set<string>>(new Set());
+  const progress = useMotionValue(0);
+  const handleReveal = useCallback(
+    (memberId: string): void => {
+      if (revealedRef.current.has(memberId)) return;
+      revealedRef.current.add(memberId);
+      const span = Math.max(1, members.length - 1);
+      progress.set(Math.min(1, (revealedRef.current.size - 1) / span));
     },
-    [minX],
+    [members.length, progress],
   );
 
-  // The section grows after the rail is measured. Lenis caches the page's scroll limit and the
-  // root element is h-full, so its own resize observer never sees this: re-measure explicitly,
-  // or wheel and scrollTo stay clamped to the old page height.
-  useEffect(() => {
-    lenis?.resize();
-  }, [lenis, travel]);
-
-  /** Scrolls the page so the rail lands on targetX (clamped to the rail ends). */
-  const seek = useCallback(
-    (targetX: number, instant = false): void => {
-      const wrapper = wrapperRef.current;
-      const min = minX.get();
-      if (!wrapper || min >= 0) return;
-      const clamped = Math.max(min, Math.min(0, targetX));
-      const top = wrapper.getBoundingClientRect().top + window.scrollY;
-      const range = wrapper.offsetHeight - window.innerHeight;
-      const target = top + (clamped / min) * range;
-      if (lenis) {
-        lenis.scrollTo(target, instant ? { immediate: true, force: true } : { duration: 1.1, easing: expoOut, force: true });
-      } else {
-        window.scrollTo({ top: target, behavior: instant || reduce ? "auto" : "smooth" });
-      }
-    },
-    [lenis, minX, reduce],
-  );
-
-  const show = useCallback((index: number): void => {
+  /**
+   * Opens a member. The spotlight is fixed to the viewport, so unlike the rail version
+   * this never has to scroll the page into a pinned position first — it just opens.
+   */
+  const open = useCallback((index: number): void => {
     lastOpenRef.current = index;
     setPhase("name");
     setOpenIndex(index);
   }, []);
-
-  /**
-   * Opens a member. If the stage is not fully pinned yet (section only partly on screen), the
-   * page first glides to the nearest pinned position. Outside the pinned range the rail sits at
-   * its start or end, so it does not move; the spotlight then opens centred on screen.
-   */
-  const open = useCallback(
-    (index: number): void => {
-      const wrapper = wrapperRef.current;
-      if (!wrapper || busyRef.current) return;
-      const r = wrapper.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const pinned = r.top <= 1 && r.bottom >= vh - 1;
-      if (pinned) return show(index);
-      const target = r.top > 0 ? window.scrollY + r.top : window.scrollY + r.bottom - vh;
-      busyRef.current = true;
-      const done = (): void => {
-        // two frames: let the scroll event reach useScroll before the layout morph measures
-        window.requestAnimationFrame(() =>
-          window.requestAnimationFrame(() => {
-            busyRef.current = false;
-            show(index);
-          }),
-        );
-      };
-      if (lenis && !reduce) {
-        lenis.scrollTo(target, { duration: 0.55, easing: expoOut, force: true, onComplete: done });
-      } else {
-        if (lenis) lenis.scrollTo(target, { immediate: true, force: true });
-        else window.scrollTo({ top: target, behavior: "auto" });
-        done();
-      }
-    },
-    [lenis, reduce, show],
-  );
 
   /** Moves to the previous or next member while open (no close in between). */
   const navigate = useCallback(
@@ -155,26 +101,15 @@ export function TeamStage({ members, eyebrow, hint, roleCue }: TeamStageProps) {
     [members.length],
   );
 
-  /**
-   * Closes. If the open member's slot is off screen (after switching), the rail first jumps so
-   * that slot is centred; the other tiles are hidden at that moment, so the jump is invisible,
-   * and the photo then flies back into a visible slot.
-   */
-  const close = useCallback((): void => {
-    const index = openIndexRef.current;
-    const stage = stageRef.current;
-    const slot = index === null ? null : stage?.querySelectorAll<HTMLElement>("[data-team-slot]")[index];
-    if (!slot) return setOpenIndex(null);
-    const r = slot.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const margin = vw * 0.08;
-    if (r.left >= margin && r.right <= vw - margin) return setOpenIndex(null);
-    seek(x.get() + (vw / 2 - (r.left + r.width / 2)), true);
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => setOpenIndex(null)));
-  }, [seek, x]);
+  /*
+    Closing is now just a state change. The rail had to scroll an off-screen slot back
+    into view first so the portrait had somewhere visible to fly to; a tree node keeps
+    its place in the page, so the photo always flies home to the tile it came from.
+  */
+  const close = useCallback((): void => setOpenIndex(null), []);
   const togglePhase = useCallback((): void => setPhase((p) => (p === "name" ? "role" : "name")), []);
 
-  // While open: page scroll paused (the stage stays pinned), Esc closes.
+  // While open: page scroll paused, Esc closes.
   // The lock itself (Lenis + <body>, never <html> — see useScrollLock) is
   // shared with every other overlay on the site, so this can't cancel one
   // of theirs, or vice versa, if two ever end up open at once.
@@ -210,157 +145,177 @@ export function TeamStage({ members, eyebrow, hint, roleCue }: TeamStageProps) {
   }, [openIndex, members]);
 
   const member = openIndex === null ? null : members[openIndex];
-  const browsing = openIndex === null;
+
+  /*
+    The tree owns where tiles sit; the tile owns what they look like and what a click
+    does. This is the seam between them — see team-tile-node.tsx.
+  */
+  const renderCard = useCallback(
+    ({ member: node, index, node: laidOut }: { member: TreeNode; index: number; node: LaidOutNode }) => (
+      <TeamTileNode member={node} index={index} height={laidOut.h} openIndex={openIndex} onOpen={open} />
+    ),
+    [openIndex, open],
+  );
 
   return (
     <MotionConfig reducedMotion="user">
-      <section
-        ref={wrapperRef}
-        aria-label="Our team"
-        className="relative bg-[#030712]"
-        style={{ height: `calc(100svh + ${Math.round(travel * SCROLL_RATIO)}px)` }}
-      >
+      <section ref={stageRef} aria-label="Our team" data-team-stage className="relative bg-[#030712] text-white">
+        {/* Ambient wash behind the tree. Static: nothing here reacts to scroll. */}
         <div
-          ref={stageRef}
-          data-team-stage
-          className="sticky top-0 isolate overflow-clip bg-[#030712] text-white"
-          style={{ height: "100svh", minHeight: "34rem", touchAction: openIndex === null ? undefined : "pan-y" }}
-        >
-          {/* Ambient glow, tinted by phase */}
-          <motion.div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 -z-10"
-            initial={false}
-            animate={{ opacity: browsing ? 0.35 : 0.9 }}
-            transition={{ duration: 1, ease: EASE }}
-            style={{
-              background: `radial-gradient(60% 55% at 50% 50%, ${phase === "role" && !browsing ? "rgba(34,168,255,0.16)" : "rgba(123,97,255,0.16)"}, transparent 70%)`,
-              transition: "background 0.9s ease",
-            }}
-          />
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[60svh]"
+          style={{ background: "radial-gradient(58% 100% at 50% 0%, rgba(123,97,255,0.15), transparent 72%)" }}
+        />
 
-          {/* Top bar */}
-          <div data-team-chrome className="absolute inset-x-0 z-30 flex items-center justify-between" style={{ top: TOP_BAR, paddingInline: GUTTER }}>
-            <span className="whitespace-nowrap text-[0.68rem] uppercase tracking-[0.22em] text-white/45" style={{ fontFamily: TEXT_FONT }}>
+        <div className="mx-auto w-full max-w-[1320px]" style={{ paddingInline: GUTTER }}>
+          {/* Header: eyebrow, the tick ruler, and the roster count. */}
+          <div
+            className="flex items-center justify-between gap-6"
+            style={{ paddingTop: TOP_BAR, paddingBottom: "clamp(2rem, 6svh, 4.5rem)" }}
+          >
+            <span
+              className="whitespace-nowrap text-[0.68rem] uppercase tracking-[0.22em] text-white/45"
+              style={{ fontFamily: TEXT_FONT }}
+            >
               ( {eyebrow} )
             </span>
 
-            <TeamRuler count={members.length} progress={scrollYProgress} openIndex={openIndex} />
+            <TeamRuler count={members.length} progress={progress} openIndex={openIndex} />
 
-            <div className="flex h-11 w-11 items-center justify-center">
-              <AnimatePresence>
-                {member ? (
-                  <motion.button
-                    key="close"
-                    type="button"
-                    aria-label="Close and back to the team"
-                    data-cursor="magnetic"
-                    onClick={close}
-                    initial={{ opacity: 0, scale: 0.6, rotate: -90 }}
-                    animate={{ opacity: 1, scale: 1, rotate: 0, transition: { duration: 0.6, ease: EASE, delay: 0.25 } }}
-                    exit={{ opacity: 0, scale: 0.6, rotate: 90, transition: { duration: 0.3, ease: EASE } }}
-                    className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.06] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-colors duration-300 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(124,233,255,0.8)]"
-                  >
-                    <X aria-hidden className="h-5 w-5" />
-                  </motion.button>
-                ) : (
-                  <motion.span
-                    key="count"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1, transition: { duration: 0.5, delay: 0.3 } }}
-                    exit={{ opacity: 0, transition: { duration: 0.2 } }}
-                    className="whitespace-nowrap text-[0.68rem] uppercase tabular-nums tracking-[0.22em] text-white/45"
-                    style={{ fontFamily: TEXT_FONT }}
-                  >
-                    {String(members.length).padStart(2, "0")}
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </div>
+            <span
+              className="whitespace-nowrap text-[0.68rem] uppercase tabular-nums tracking-[0.22em] text-white/45"
+              style={{ fontFamily: TEXT_FONT }}
+            >
+              {String(members.length).padStart(2, "0")}
+            </span>
           </div>
 
+          {/*
+            One LayoutGroup around both the tree and the spotlight: the shared layoutId
+            morph only works while the tile and the open portrait are in the same group.
+          */}
           <LayoutGroup id="team">
-            <TeamRail
-              members={members}
-              openIndex={openIndex}
-              onOpen={open}
-              x={x}
-              onMeasure={onMeasure}
-              seek={seek}
-              hint={hint}
-              reduce={reduce}
+            <TeamTree
+              members={nodes}
+              renderCard={renderCard}
+              onReveal={handleReveal}
+              className="pb-[clamp(3rem,11svh,7rem)]"
             />
 
-            {/* Filled word behind the photo */}
+            {/*
+              The spotlight, fixed to the viewport. The rail version could be absolute
+              inside a pinned one-screen stage; a tree is as tall as it needs to be, so
+              the overlay is what keeps the portrait centred on screen instead.
+              SPOTLIGHT_BOX's offsets and SPOTLIGHT_BOX_H are both measured against a
+              100svh box, which is exactly what this is.
+            */}
             <AnimatePresence>
               {member ? (
-                <SpotlightBackdrop
-                  key="word-fill"
-                  layer="fill"
-                  member={member}
-                  phase={phase}
-                  pointer={pointer}
-                  dragX={dragX}
-                  nameTint={NAME_TINT}
-                  roleTint={ROLE_TINT}
-                />
-              ) : null}
-            </AnimatePresence>
-
-            {member ? (
-              <SpotlightPortrait key={member.slug} member={member} phase={phase} onToggle={togglePhase} pointer={pointer} roleCue={roleCue} dragX={dragX} />
-            ) : null}
-
-            {/* Outlined copy in front of the photo */}
-            <AnimatePresence>
-              {member ? (
-                <SpotlightBackdrop
-                  key="word-outline"
-                  layer="outline"
-                  member={member}
-                  phase={phase}
-                  pointer={pointer}
-                  dragX={dragX}
-                  nameTint={NAME_TINT}
-                  roleTint={ROLE_TINT}
-                />
-              ) : null}
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {member && openIndex !== null && phase === "role" ? (
-                <TeamCard key={`card-${member.slug}`} member={member} index={openIndex} total={members.length} />
-              ) : null}
-            </AnimatePresence>
-
-            {/* Previous / next while open (swipe, trackpad and arrow keys do the same) */}
-            <AnimatePresence>
-              {member && openIndex !== null ? (
                 <motion.div
-                  key="switch"
-                  data-team-chrome
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE, delay: 0.45 } }}
-                  exit={{ opacity: 0, y: 12, transition: { duration: 0.25 } }}
-                  className="absolute z-30 flex gap-2"
-                  style={{ right: GUTTER, bottom: "clamp(1.25rem, 5svh, 2.75rem)" }}
+                  key="spotlight"
+                  className="fixed inset-x-0 top-0 z-40 isolate overflow-clip"
+                  style={{ height: "100svh", touchAction: "pan-y" }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1, transition: { duration: 0.35, ease: EASE } }}
+                  exit={{ opacity: 0, transition: { duration: 0.3, ease: EASE, delay: 0.1 } }}
                 >
-                  {([-1, 1] as const).map((dir) => {
-                    const disabled = dir < 0 ? openIndex === 0 : openIndex === members.length - 1;
-                    return (
-                      <button
-                        key={dir}
-                        type="button"
-                        aria-label={dir < 0 ? "Previous team member" : "Next team member"}
-                        data-cursor="magnetic"
-                        disabled={disabled}
-                        onClick={() => navigate(dir)}
-                        className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.04] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-[background-color,color,opacity] duration-300 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(124,233,255,0.7)] disabled:pointer-events-none disabled:opacity-30"
-                      >
-                        {dir < 0 ? <ArrowLeft aria-hidden className="h-4 w-4" /> : <ArrowRight aria-hidden className="h-4 w-4" />}
-                      </button>
-                    );
-                  })}
+                  {/* Opaque plate: the tree behind must not read through the photo. */}
+                  <div aria-hidden className="absolute inset-0 -z-10 bg-[#030712]" />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 -z-10"
+                    style={{
+                      background: `radial-gradient(60% 55% at 50% 50%, ${phase === "role" ? "rgba(34,168,255,0.16)" : "rgba(123,97,255,0.16)"}, transparent 70%)`,
+                      transition: "background 0.9s ease",
+                    }}
+                  />
+
+                  {/* Close */}
+                  <div
+                    data-team-chrome
+                    className="absolute z-30 flex h-11 w-11 items-center justify-center"
+                    style={{ top: TOP_BAR, right: GUTTER }}
+                  >
+                    <motion.button
+                      type="button"
+                      aria-label="Close and back to the team"
+                      data-cursor="magnetic"
+                      onClick={close}
+                      initial={{ opacity: 0, scale: 0.6, rotate: -90 }}
+                      animate={{ opacity: 1, scale: 1, rotate: 0, transition: { duration: 0.6, ease: EASE, delay: 0.25 } }}
+                      exit={{ opacity: 0, scale: 0.6, rotate: 90, transition: { duration: 0.3, ease: EASE } }}
+                      className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.06] text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.16)] transition-colors duration-300 hover:bg-white/[0.12] focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(124,233,255,0.8)]"
+                    >
+                      <X aria-hidden className="h-5 w-5" />
+                    </motion.button>
+                  </div>
+
+                  {/* Filled word behind the photo */}
+                  <SpotlightBackdrop
+                    layer="fill"
+                    member={member}
+                    phase={phase}
+                    pointer={pointer}
+                    dragX={dragX}
+                    nameTint={NAME_TINT}
+                    roleTint={ROLE_TINT}
+                  />
+
+                  <SpotlightPortrait
+                    key={member.slug}
+                    member={member}
+                    phase={phase}
+                    onToggle={togglePhase}
+                    pointer={pointer}
+                    roleCue={roleCue}
+                    dragX={dragX}
+                  />
+
+                  {/* Outlined copy in front of the photo */}
+                  <SpotlightBackdrop
+                    layer="outline"
+                    member={member}
+                    phase={phase}
+                    pointer={pointer}
+                    dragX={dragX}
+                    nameTint={NAME_TINT}
+                    roleTint={ROLE_TINT}
+                  />
+
+                  <AnimatePresence>
+                    {phase === "role" && openIndex !== null ? (
+                      <TeamCard key={`card-${member.slug}`} member={member} index={openIndex} total={members.length} />
+                    ) : null}
+                  </AnimatePresence>
+
+                  {/* Previous / next (swipe, trackpad and arrow keys do the same) */}
+                  {openIndex !== null ? (
+                    <motion.div
+                      data-team-chrome
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE, delay: 0.45 } }}
+                      exit={{ opacity: 0, y: 12, transition: { duration: 0.25 } }}
+                      className="absolute z-30 flex gap-2"
+                      style={{ right: GUTTER, bottom: "clamp(1.25rem, 5svh, 2.75rem)" }}
+                    >
+                      {([-1, 1] as const).map((dir) => {
+                        const disabled = dir < 0 ? openIndex === 0 : openIndex === members.length - 1;
+                        return (
+                          <button
+                            key={dir}
+                            type="button"
+                            aria-label={dir < 0 ? "Previous team member" : "Next team member"}
+                            data-cursor="magnetic"
+                            disabled={disabled}
+                            onClick={() => navigate(dir)}
+                            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/[0.04] text-white/75 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)] transition-[background-color,color,opacity] duration-300 hover:bg-white/[0.1] hover:text-white focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_1px_rgba(124,233,255,0.7)] disabled:pointer-events-none disabled:opacity-30"
+                          >
+                            {dir < 0 ? <ArrowLeft aria-hidden className="h-4 w-4" /> : <ArrowRight aria-hidden className="h-4 w-4" />}
+                          </button>
+                        );
+                      })}
+                    </motion.div>
+                  ) : null}
                 </motion.div>
               ) : null}
             </AnimatePresence>

@@ -19,6 +19,14 @@ type PageHeroProps = {
   className?: string;
   /** Optional extra content under the one liner (a button, a link) */
   children?: ReactNode;
+  /**
+   * Replaces the built-in h1 entirely, for a page that renders its heading some
+   * other way (the particle headline on /our-team). The replacement owns the
+   * page's single heading element and its own screen-reader text, so the default
+   * h1 is not rendered alongside it and `content.lines` goes unused.
+   * Every other page leaves this unset and is unaffected.
+   */
+  heading?: ReactNode;
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -29,7 +37,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * settles. The one liner follows softly once the heading has landed. Plays once on load,
  * transform and opacity only.
  */
-export function PageHero({ content, className, children }: PageHeroProps) {
+export function PageHero({ content, className, children, heading }: PageHeroProps) {
   const reduce = useReducedMotionSafe();
   const lineCount = content.lines.length;
   const subDelay = 0.55 + lineCount * 0.14;
@@ -43,7 +51,16 @@ export function PageHero({ content, className, children }: PageHeroProps) {
     >
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(45%_40%_at_50%_55%,rgb(123_97_255/0.09),transparent_70%)]" />
 
-      <div className="relative mx-auto flex max-w-[min(100%,78rem)] flex-col items-center text-center">
+      <div
+        className={cn(
+          "relative mx-auto flex max-w-[min(100%,78rem)] flex-col items-center text-center",
+          /* This column is a centred flex item, so without w-full it shrinks to its
+             content — in practice to the 46ch sub-paragraph. A text heading wraps to
+             fit that; a canvas heading cannot, and would rasterise into a box narrower
+             than its own glyphs and clip them. */
+          heading && "w-full",
+        )}
+      >
         {content.eyebrow && (
           <motion.p
             className="mb-[clamp(1.25rem,3vh,2rem)] text-[0.72rem] font-medium uppercase tracking-[0.22em] text-white/45"
@@ -55,6 +72,7 @@ export function PageHero({ content, className, children }: PageHeroProps) {
           </motion.p>
         )}
 
+        {heading ?? (
         <h1 className="font-footer-display text-[clamp(2.75rem,13vw,5rem)] md:text-[clamp(3.5rem,6.7vw,8.25rem)] font-medium leading-[1.02] tracking-[-0.045em]">
           <span className="sr-only">{content.lines.join(" ")}</span>
           {content.lines.map((line, l) => {
@@ -79,6 +97,7 @@ export function PageHero({ content, className, children }: PageHeroProps) {
             );
           })}
         </h1>
+        )}
 
         <motion.p
           className="mt-[clamp(1.25rem,3.5vh,2.25rem)] max-w-[46ch] text-balance text-[clamp(1rem,1.3vw,1.4rem)] leading-[1.45] text-white/60"
