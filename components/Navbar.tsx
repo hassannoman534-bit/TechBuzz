@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, LayoutGrid, Tag, Users, PenLine, Send } from "lucide-react";
+import { Sparkles, LayoutGrid, TrendingUp, Tag, Users, PenLine, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LiquidNavbar, NimbusIcons, type LiquidNavItem } from "@/components/ui/liquid-glass-navbar";
 
@@ -25,6 +25,7 @@ const NAV_ITEMS: LiquidNavItem[] = [
   { label: "Home",      href: "/",          icon: NimbusIcons.home,        fx: "glow" },
   { label: "Services",  href: "/services",  icon: <Sparkles {...ICON} />,  fx: "spin" },
   { label: "Portfolio", href: "/portfolio", icon: <LayoutGrid {...ICON} />, fx: "pop" },
+  { label: "Results",   href: "/results",   icon: <TrendingUp {...ICON} />, fx: "wave" },
   { label: "Pricing",   href: "/pricing",   icon: <Tag {...ICON} />,       fx: "wave" },
   { label: "About",                         icon: <Users {...ICON} />,     fx: "pop" },
   { label: "Blog",      href: "/blog",      icon: <PenLine {...ICON} />,   fx: "wave" },

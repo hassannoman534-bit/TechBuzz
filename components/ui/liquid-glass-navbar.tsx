@@ -54,6 +54,8 @@ export type LiquidNavbarProps = {
   expanded?: Record<number, boolean>
   className?: string
   style?: React.CSSProperties
+  /** Accessible name of the <nav>. Defaults to "Main"; set it when the pill is used as a page control. */
+  ariaLabel?: string
 }
 
 /* ---------- icons ---------- */
@@ -262,6 +264,7 @@ export function LiquidNavbar({
   expanded,
   className,
   style,
+  ariaLabel = "Main",
 }: LiquidNavbarProps) {
   const [inner, setInner] = React.useState(defaultActive)
   const current = active ?? inner
@@ -569,7 +572,7 @@ export function LiquidNavbar({
       data-compact={compact === undefined ? undefined : String(compact)}
       data-refract={refract && glass ? "on" : "off"}
       data-glass={glass ? "on" : "off"}
-      aria-label="Main"
+      aria-label={ariaLabel}
       onKeyDown={onKeyDown}
       onPointerMove={onMove}
       onPointerLeave={() => { st.current.mouse.on = false; loop() }}

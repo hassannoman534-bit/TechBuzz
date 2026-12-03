@@ -116,23 +116,32 @@ export const caseStudies: CaseStudy[] = [
     slug: "qissah",
     client: "Qissah",
     lines: ["Qissah"],
-    services: "Menu Design & Content",
-    // TODO Malik: one factual sentence about the engagement.
-    sub: "Menu design and content for a Lahore restaurant.",
-    file: { title: "File 04", subtitle: "Menu design and content", line: "Lahore" },
-    tint: "#2cf5b0",
-    // The profile capture is already converted and sitting in /assets/portfolio/case/qissah/.
-    // TODO Malik: add the menu spreads, then uncomment the sheet below and set ready: true.
-    // {
-    //   image: "/assets/portfolio/case/qissah/profile.webp",
-    //   alt: "The qissahpk Instagram profile header, showing 470 posts and 5,121 followers",
-    //   code: "01",
-    //   title: "The grid",
-    //   detail: "470 posts, 5,121 followers",
-    //   fit: "contain",
-    // },
-    sheets: [],
-    ready: false,
+    services: "Brand & Campaigns",
+    // From foodbuzzpk.com (FoodBuzz, our partner): a new premium rooftop in Brands Village, Sialkot.
+    sub: "Brand, menu and an opening built on creators, for a rooftop restaurant in Brands Village, Sialkot.",
+    file: { title: "File 04", subtitle: "Brand and campaigns", line: "Brands Village · Sialkot" },
+    tint: "#d8b26a",
+    // TODO Malik: add the menu spreads and a Google Business Profile capture as sheets 02 and 03.
+    sheets: [
+      {
+        image: "/assets/portfolio/case/qissah/profile.webp",
+        alt: "The qissahpk Instagram profile header, showing 470 posts and 5,121 followers",
+        code: "01",
+        title: "The grid",
+        detail: "470 posts, 5,121 followers",
+        fit: "contain",
+      },
+    ],
+    results: {
+      source: "Public Google and Instagram figures, as published by our partner FoodBuzz, December 2026.",
+      items: [
+        { value: "10,825", label: "Google reviews" },
+        { value: "4.7", label: "Google rating" },
+        { value: "6.5M", label: "Views on the top campaign reel" },
+        { value: "5,121", label: "Instagram followers" },
+      ],
+    },
+    ready: true,
   },
 ];
 

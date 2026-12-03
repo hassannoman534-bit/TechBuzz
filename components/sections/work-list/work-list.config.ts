@@ -40,7 +40,7 @@ export const workList: WorkListContent = {
     { title: "Sultan Yakhni Pulao", services: "Branding & Social", href: "/portfolio/sultan-yakhni-pulao", color: "#2a1d0d" },
     { title: "FoodBuzz", services: "Design & Development", href: "", color: "#1b1640" },
     { title: "SHAFAQ Surgical", services: "Branding & Print", href: "", color: "#0c2430" },
-    { title: "Qissah", services: "Menu Design & Content", href: "", color: "#0d2a22" },
+    { title: "Qissah", services: "Brand & Campaigns", href: "/portfolio/qissah", color: "#1f1708" },
   ],
   // On the home page, add: more: { label: "More work", href: "/portfolio" },
 };
