@@ -18,7 +18,7 @@
 
 export const HIDE_SENSITIVE = false;
 
-export type Market = "CA" | "AU" | "UK" | "US" | "GULF" | "PK";
+export type Market = "CA" | "AU" | "UK" | "US" | "AE" | "SA" | "PK";
 export type Scope = "international" | "local";
 export type Lane = "paid" | "organic";
 export type By = "growlytics" | "foodbuzz";
@@ -65,13 +65,14 @@ export type Result = {
   tone?: Tone;
 };
 
-export const MARKETS: Record<Market, { name: string; short: string; scope: Scope }> = {
-  CA: { name: "Canada", short: "CA", scope: "international" },
-  AU: { name: "Australia", short: "AU", scope: "international" },
-  UK: { name: "United Kingdom", short: "UK", scope: "international" },
-  US: { name: "United States", short: "US", scope: "international" },
-  GULF: { name: "UAE and KSA", short: "GCC", scope: "international" },
-  PK: { name: "Pakistan", short: "PK", scope: "local" },
+export const MARKETS: Record<Market, { name: string; list: string; short: string; scope: Scope }> = {
+  CA: { name: "Canada", list: "Canada", short: "CA", scope: "international" },
+  AU: { name: "Australia", list: "Australia", short: "AU", scope: "international" },
+  UK: { name: "United Kingdom", list: "United Kingdom", short: "UK", scope: "international" },
+  US: { name: "United States", list: "United States", short: "US", scope: "international" },
+  AE: { name: "United Arab Emirates", list: "UAE", short: "UAE", scope: "international" },
+  SA: { name: "Saudi Arabia", list: "Saudi Arabia", short: "KSA", scope: "international" },
+  PK: { name: "Pakistan", list: "Pakistan", short: "PK", scope: "local" },
 };
 
 export const BY_LINE: Record<By, string> = {
@@ -105,7 +106,6 @@ export const RESULTS: Result[] = [
     by: "foodbuzz",
     featured: true,
     caseStudy: "/portfolio/sultan-yakhni-pulao",
-    photo: "/assets/portfolio/case/sultan-yakhni-pulao/plates.webp",
     tone: "aurora",
   },
   {
@@ -305,7 +305,7 @@ export const RESULTS: Result[] = [
     id: "supperclub",
     client: "SupperClub",
     industry: "Apps",
-    market: "GULF",
+    market: "AE",
     place: "UAE and KSA",
     lane: "paid",
     channel: "Meta Ads",
@@ -408,7 +408,7 @@ export const RESULTS: Result[] = [
     id: "motor-guru",
     client: "800 Motor Guru",
     industry: "Automotive",
-    market: "GULF",
+    market: "AE",
     place: "Dubai and Abu Dhabi",
     lane: "paid",
     channel: "Google Search",
@@ -448,7 +448,7 @@ export const RESULTS: Result[] = [
     id: "scavo",
     client: "SCAVO",
     industry: "Real estate",
-    market: "GULF",
+    market: "SA",
     place: "KSA and UAE",
     lane: "paid",
     channel: "Google Search, in Arabic",
@@ -602,7 +602,7 @@ export const RESULTS: Result[] = [
     id: "self-store",
     client: "Self Store",
     industry: "B2B and services",
-    market: "GULF",
+    market: "AE",
     place: "UAE",
     lane: "paid",
     channel: "Google Search, target CPA",
@@ -620,7 +620,7 @@ export const RESULTS: Result[] = [
     id: "ventures-onsite",
     client: "Ventures Onsite",
     industry: "B2B and services",
-    market: "GULF",
+    market: "AE",
     place: "UAE and KSA",
     lane: "paid",
     channel: "Google Search, Display and PMax",
@@ -639,7 +639,7 @@ export const RESULTS: Result[] = [
     id: "high-hopes",
     client: "High Hopes Dubai",
     industry: "Healthcare",
-    market: "GULF",
+    market: "AE",
     place: "Dubai",
     lane: "paid",
     channel: "Google Search",
@@ -658,7 +658,7 @@ export const RESULTS: Result[] = [
     id: "team-visual",
     client: "Team Visual Solution",
     industry: "B2B and services",
-    market: "GULF",
+    market: "AE",
     place: "UAE and KSA",
     lane: "paid",
     channel: "Google Search",

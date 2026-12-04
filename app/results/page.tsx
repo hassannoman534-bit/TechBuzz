@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/sections/site-footer/site-footer";
 export const metadata: Metadata = {
   title: "Results | TechBuzz",
   description:
-    "Paid media results across Canada, Australia, the UK, the US, the Gulf and Pakistan, and restaurants grown with our partner FoodBuzz.",
+    "Paid media results across Canada, Australia, the UK, the US, the UAE, Saudi Arabia and Pakistan, and restaurants grown with our partner FoodBuzz.",
 };
 
 export default function ResultsPage() {

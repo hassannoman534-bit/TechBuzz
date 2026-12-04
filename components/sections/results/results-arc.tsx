@@ -56,8 +56,8 @@ export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
             items={live}
             track={track}
             travel={travel}
-            centerY={0.13}
-            fit={0.6}
+            centerY={0.06}
+            fit={0.52}
             accent="#e7eaf3"
             ink="rgba(231,234,243,0.5)"
             titleWeight={500}

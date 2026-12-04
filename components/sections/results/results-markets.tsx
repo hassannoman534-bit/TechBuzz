@@ -1,9 +1,13 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLenis } from "lenis/react";
 import { GlowingText } from "@/components/ui/glowing-text";
+import { useFinePointer } from "@/lib/use-fine-pointer";
+import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
+import { cn } from "@/lib/utils";
 import { MARKETS, type Market, type Result } from "./results.config";
+import { FLAGS } from "./flags";
 import { Micro } from "./micro";
 
 type ResultsMarketsProps = {
@@ -11,26 +15,79 @@ type ResultsMarketsProps = {
   onPick: (m: Market) => void;
 };
 
+/** So the heading counts what is actually on the page rather than a number written by hand. */
+const COUNT_WORD: Record<number, string> = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight" };
+const IN_STEP = 26;
+const OUT_STEP = 14;
+
 /**
- * The markets, set as a list of giant names. At rest each name is an outline; on hover its solid
- * letters rise through the line one after another, left to right, and the best result there slides
- * in beside it. Letters carry their stagger in a custom property that only applies on the way in,
- * so the name fills in sequence and clears all at once, which keeps leaving faster than arriving.
- * Click a row to filter the ledger to that market.
+ * The markets, set as a list of giant names.
+ *
+ * Both layers of each name are drawn from the same per-character spans: the outline and the fill
+ * then share one set of advances. Rendering the outline as a plain string and the fill as inline
+ * blocks put the two a few pixels apart, because a string keeps its kerning and a row of inline
+ * blocks does not.
+ *
+ * Letters rise into place left to right and drop away right to left, each carrying both delays as
+ * custom properties, so arriving and leaving are both sequenced and leaving stays the quicker of
+ * the two. The country's flag rides the pointer while a row is under it.
  */
 export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
   const lenis = useLenis();
+  const fine = useFinePointer();
+  const reduce = useReducedMotionSafe();
+  const list = useRef<HTMLUListElement>(null);
+  const puck = useRef<HTMLDivElement>(null);
+  const [over, setOver] = useState<Market | null>(null);
+
+  // The flag follows the pointer on its own easing, written straight to the element.
+  useEffect(() => {
+    const host = list.current;
+    const el = puck.current;
+    if (!host || !el || !fine || reduce) return;
+    let raf = 0;
+    let x = 0;
+    let y = 0;
+    let tx = 0;
+    let ty = 0;
+    let started = false;
+    const frame = () => {
+      raf = 0;
+      const k = 0.22;
+      x += (tx - x) * k;
+      y += (ty - y) * k;
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+      if (Math.abs(tx - x) + Math.abs(ty - y) > 0.4) raf = requestAnimationFrame(frame);
+    };
+    const onMove = (e: PointerEvent) => {
+      tx = e.clientX;
+      ty = e.clientY;
+      if (!started) {
+        started = true;
+        x = tx;
+        y = ty;
+      }
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    host.addEventListener("pointermove", onMove, { passive: true });
+    return () => {
+      host.removeEventListener("pointermove", onMove);
+      cancelAnimationFrame(raf);
+    };
+  }, [fine, reduce]);
 
   return (
     <section className="relative mx-auto max-w-[1440px] px-[clamp(1.25rem,5vw,4rem)] pt-[clamp(5rem,12vh,9rem)]">
       <Micro rule className="mb-6">Where</Micro>
-      <GlowingText lines={["Five markets,", "one team in Lahore."]} className="text-[clamp(2.4rem,5.6vw,5rem)]" />
+      <GlowingText lines={[`${COUNT_WORD[rows.length] ?? rows.length} markets,`, "one team in Lahore."]} className="text-[clamp(2.4rem,5.6vw,5rem)]" />
 
-      <ul className="mt-[clamp(2.5rem,6vh,4rem)] border-t border-white/10">
+      <ul ref={list} data-cursor="hidden" className="mt-[clamp(2.5rem,6vh,4rem)] border-t border-white/10">
         {rows.map(({ market, count, top }, i) => (
           <li key={market}>
             <button
               type="button"
+              onPointerEnter={() => setOver(market)}
+              onPointerLeave={() => setOver((m) => (m === market ? null : m))}
               onClick={() => {
                 onPick(market);
                 const el = document.getElementById("ledger");
@@ -44,23 +101,7 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
                 {String(i + 1).padStart(2, "0")}
               </Micro>
 
-              <span className="relative block overflow-hidden pb-[0.08em] font-footer-display text-[clamp(2.1rem,7.4vw,6.4rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
-                <span aria-hidden className="block text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.26)]">
-                  {MARKETS[market].name}
-                </span>
-                <span aria-hidden className="absolute inset-0 block text-white">
-                  {Array.from(MARKETS[market].name).map((ch, c) => (
-                    <span
-                      key={`${ch}-${c}`}
-                      className="inline-block translate-y-[105%] opacity-0 transition-[transform,opacity] duration-[260ms] ease-[cubic-bezier(.16,1,.3,1)] will-change-transform [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:[transition-delay:var(--d)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:[transition-duration:620ms] group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100"
-                      style={{ "--d": `${c * 26}ms` } as CSSProperties}
-                    >
-                      {ch === " " ? " " : ch}
-                    </span>
-                  ))}
-                </span>
-                <span className="sr-only">{MARKETS[market].name}</span>
-              </span>
+              <Name name={MARKETS[market].list} />
 
               <span className="flex items-center gap-[clamp(1rem,3vw,3rem)]">
                 <span className="hidden text-right md:block">
@@ -79,6 +120,64 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
           </li>
         ))}
       </ul>
+
+      {fine && !reduce && (
+        <div
+          ref={puck}
+          aria-hidden
+          className="pointer-events-none fixed left-0 top-0 z-50 h-[2.1rem] w-[3.15rem] will-change-transform"
+        >
+          <div
+            className={cn(
+              "relative h-full w-full overflow-hidden rounded-[6px] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.85)] ring-1 ring-white/25 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(.16,1,.3,1)]",
+              over ? "scale-100 opacity-100" : "scale-50 opacity-0",
+            )}
+          >
+            {rows.map(({ market }) => (
+              <span
+                key={market}
+                className={cn(
+                  "absolute inset-0 transition-opacity duration-200",
+                  over === market ? "opacity-100" : "opacity-0",
+                )}
+              >
+                {FLAGS[market]}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** Outline and fill from one set of characters, so the two layers sit exactly on top of each other. */
+function Name({ name }: { name: string }) {
+  const chars = Array.from(name);
+  const n = chars.length;
+  const span = (ch: string, i: number, fill: boolean) => (
+    <span
+      key={`${ch}-${i}`}
+      className={
+        fill
+          ? "inline-block translate-y-[105%] opacity-0 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(.16,1,.3,1)] will-change-transform [transition-delay:var(--dout)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:[transition-delay:var(--din)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:duration-[620ms] group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100"
+          : "inline-block"
+      }
+      style={fill ? ({ "--din": `${i * IN_STEP}ms`, "--dout": `${(n - 1 - i) * OUT_STEP}ms` } as CSSProperties) : undefined}
+    >
+      {ch === " " ? " " : ch}
+    </span>
+  );
+
+  return (
+    <span className="relative block overflow-hidden whitespace-nowrap pb-[0.08em] font-footer-display text-[clamp(1.65rem,7.4vw,6.4rem)] font-semibold leading-[1.02] tracking-[-0.045em]">
+      <span aria-hidden className="block text-transparent [-webkit-text-stroke:1px_rgba(255,255,255,0.26)]">
+        {chars.map((ch, i) => span(ch, i, false))}
+      </span>
+      <span aria-hidden className="absolute inset-0 block text-white">
+        {chars.map((ch, i) => span(ch, i, true))}
+      </span>
+      <span className="sr-only">{name}</span>
+    </span>
   );
 }

@@ -32,9 +32,9 @@ export function ResultsPeaks({ scope, onScope }: ResultsPeaksProps) {
       const stacked = cw < 440;
       // Height matters as much as width: a 696 by 540 card plus its step must still leave the
       // headline and the figures their rows on a 650px laptop screen.
-      const byHeight = (window.innerHeight - (stacked ? 300 : 390)) / (stacked ? 2.9 : 1.52);
-      const raw = Math.min(stacked ? 340 : 340, stacked ? cw : (cw - 28) / 2, byHeight);
-      const w = Math.max(160, Math.round(raw / 10) * 10);
+      const byHeight = (window.innerHeight - (stacked ? 280 : 314)) / (stacked ? 2.78 : 1.41);
+      const raw = Math.min(440, stacked ? cw : (cw - 22) / 2, byHeight);
+      const w = Math.max(170, Math.floor(raw / 10) * 10); // floor, so rounding never breaks the cap
       setFit((p) => (p && p.w === w && p.stacked === stacked ? p : { w, stacked }));
     };
     measure();
@@ -63,7 +63,7 @@ export function ResultsPeaks({ scope, onScope }: ResultsPeaksProps) {
   return (
     <div ref={box} className="relative w-full">
       {fit ? (
-        <div className={fit.stacked ? "flex flex-col items-center gap-8" : "flex items-start justify-center gap-7"}>
+        <div className={fit.stacked ? "flex flex-col items-center gap-7" : "flex items-start justify-center gap-[22px]"}>
           <PeakChart
             {...shared}
             width={fit.w}
@@ -78,7 +78,7 @@ export function ResultsPeaks({ scope, onScope }: ResultsPeaksProps) {
             accent={a.accent}
             formatValue={(v) => `${Number(v.toFixed(2))}${a.suffix}`}
           />
-          <div style={fit.stacked ? undefined : { marginTop: Math.round(fit.w * 0.22) }}>
+          <div style={fit.stacked ? undefined : { marginTop: Math.round(fit.w * 0.12) }}>
             <PeakChart
               {...shared}
               width={fit.w}

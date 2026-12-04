@@ -7,11 +7,12 @@ import { motion, useMotionValue, useSpring } from "framer-motion";
    Renders a precise dot + lagging ring cursor. Responds to:
      data-cursor="magnetic"  → ring scales 2.5× with cyan border
      data-cursor="text"      → dot vanishes, ring becomes a blur lens 4×
+     data-cursor="hidden"    → dot and ring both vanish, for a section with its own cursor
      data-cursor="explore"   → dot grows 8× with mix-blend-mode:difference
                                (inverts colors behind it — Cuberto/Exoape style)
 ──────────────────────────────────────────────────────────────────────────── */
 
-type CursorMode = "default" | "magnetic" | "text" | "explore";
+type CursorMode = "default" | "magnetic" | "text" | "explore" | "hidden";
 
 export default function CustomCursor() {
   const [mounted, setMounted] = useState(false);
@@ -57,12 +58,12 @@ function CursorInner() {
   const isExplore = mode === "explore";
 
   /* DOT: in explore mode, scale×8 with mix-blend-mode:difference */
-  const dotScale = mode === "text" ? 0 : isExplore ? 8 : 1;
+  const dotScale = mode === "text" || mode === "hidden" ? 0 : isExplore ? 8 : 1;
   const dotSpring = useSpring(dotScale, { stiffness: 200, damping: 28 });
 
   /* RING: hidden in explore mode */
   const ringScale       = mode === "magnetic" ? 2.5 : mode === "text" ? 4 : 1;
-  const ringOpacity     = isExplore ? 0 : 1;
+  const ringOpacity     = isExplore || mode === "hidden" ? 0 : 1;
   const ringBorderColor = mode === "magnetic" ? "rgba(56,189,248,0.6)" : "rgba(255,255,255,0.4)";
   const ringBg          = mode === "text" ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0)";
   const ringBlur        = mode === "text" ? "blur(4px)" : "blur(0px)";

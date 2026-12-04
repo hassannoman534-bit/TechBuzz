@@ -5,13 +5,13 @@ import Link from "next/link";
 import { useRef } from "react";
 import { ArrowUpRight, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Micro } from "./micro";
 import { useFinePointer } from "@/lib/use-fine-pointer";
+import { GlowingText } from "@/components/ui/glowing-text";
 import type { Result } from "./results.config";
 import { BY_LINE } from "./results.config";
 import { CountUp } from "./count-up";
 import { NAV_GLASS } from "./glass";
-import { GlowingText } from "@/components/ui/glowing-text";
+import { Micro } from "./micro";
 
 type ResultsFoodProps = {
   sultan: Result;
@@ -19,10 +19,27 @@ type ResultsFoodProps = {
   onSelect: (r: Result) => void;
 };
 
+type Skin = "aurora" | "gold";
+
+const SKIN: Record<Skin, { frame: string; wash: string; figure: string; capture: string }> = {
+  aurora: {
+    frame: "border-[#2cf5b0]/20 bg-[#03100c]",
+    wash: "bg-[radial-gradient(80%_60%_at_85%_0%,rgba(44,245,176,0.22),transparent_65%),radial-gradient(60%_50%_at_0%_100%,rgba(34,216,255,0.16),transparent_70%)]",
+    figure: "from-white to-[#9dffdf]",
+    capture: "border-[#2cf5b0]/25",
+  },
+  gold: {
+    frame: "border-[#d8b26a]/25 bg-[#0a0805]",
+    wash: "bg-[radial-gradient(80%_60%_at_85%_0%,rgba(216,178,106,0.32),transparent_65%),radial-gradient(60%_50%_at_0%_100%,rgba(138,90,30,0.25),transparent_70%)]",
+    figure: "from-[#fff5de] to-[#d8b26a]",
+    capture: "border-[#d8b26a]/25",
+  },
+};
+
 /**
- * The FoodBuzz band: Sultan Yakhni Pulao on its own food photography, Qissah in its black and
- * gold. Each card tilts a little toward the pointer (transform on the card, written from a ref)
- * and opens the full result; the case study link inside goes to the frosted folder page.
+ * The FoodBuzz band. Both restaurants are shown the same way: their own Instagram profile, the
+ * figure that followed from the work, and the public numbers anyone can check. No food
+ * photography here, since a plate of rice says nothing about the result.
  */
 export function ResultsFood({ sultan, qissah, onSelect }: ResultsFoodProps) {
   return (
@@ -30,16 +47,30 @@ export function ResultsFood({ sultan, qissah, onSelect }: ResultsFoodProps) {
       <div className="flex flex-wrap items-end justify-between gap-8">
         <div>
           <Micro rule className="mb-6">Food, with FoodBuzz</Micro>
-          <GlowingText lines={["Restaurants people", "queue for."]} className="text-[clamp(2.4rem,5.6vw,5rem)] text-white" />
+          <GlowingText lines={["Restaurants people", "queue for."]} className="text-[clamp(2.4rem,5.6vw,5rem)]" />
         </div>
         <p className="max-w-[36ch] font-footer-text text-[0.95rem] leading-[1.55] text-white/55">
           {BY_LINE.foodbuzz}. Ratings, reviews and views are public: search either restaurant and check them.
         </p>
       </div>
 
-      <div className="mt-12 grid gap-5 lg:grid-cols-[1.15fr_1fr]">
-        <FoodCard result={sultan} onSelect={onSelect} variant="photo" />
-        <FoodCard result={qissah} onSelect={onSelect} variant="gold" />
+      <div className="mt-12 grid gap-5 lg:grid-cols-2">
+        <FoodCard
+          result={sultan}
+          onSelect={onSelect}
+          skin="aurora"
+          capture="/assets/portfolio/case/sultan-yakhni-pulao/profile.webp"
+          captureAlt="The Sultan Yakhni Pulao Instagram profile, showing 359 posts and 4,749 followers"
+          captureSize={[664, 193]}
+        />
+        <FoodCard
+          result={qissah}
+          onSelect={onSelect}
+          skin="gold"
+          capture="/assets/portfolio/case/qissah/profile.webp"
+          captureAlt="The qissahpk Instagram profile, showing 470 posts and 5,121 followers"
+          captureSize={[646, 206]}
+        />
       </div>
     </section>
   );
@@ -62,9 +93,24 @@ function Stars({ rating }: { rating: number }) {
   );
 }
 
-function FoodCard({ result: r, onSelect, variant }: { result: Result; onSelect: (r: Result) => void; variant: "photo" | "gold" }) {
+function FoodCard({
+  result: r,
+  onSelect,
+  skin,
+  capture,
+  captureAlt,
+  captureSize,
+}: {
+  result: Result;
+  onSelect: (r: Result) => void;
+  skin: Skin;
+  capture: string;
+  captureAlt: string;
+  captureSize: [number, number];
+}) {
   const card = useRef<HTMLDivElement>(null);
   const fine = useFinePointer();
+  const s = SKIN[skin];
   const rating = Number(r.metrics.find((m) => m.label === "Google rating")?.value ?? 0);
   const reviews = r.metrics.find((m) => m.label === "Google reviews")?.value;
   const rest = r.metrics.filter((m) => m.label !== "Google rating" && m.label !== "Google reviews").slice(0, 2);
@@ -95,40 +141,31 @@ function FoodCard({ result: r, onSelect, variant }: { result: Result; onSelect: 
       onPointerMove={tilt}
       onPointerLeave={reset}
       className={cn(
-        "group relative flex min-h-[clamp(30rem,70svh,40rem)] cursor-pointer flex-col justify-between overflow-hidden rounded-[28px] border p-[clamp(1.5rem,3vw,2.5rem)] transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)]",
-        variant === "gold" ? "border-[#d8b26a]/25 bg-[#0a0805]" : "border-white/10 bg-[#04080f]",
+        "group relative flex min-h-[clamp(28rem,62svh,36rem)] cursor-pointer flex-col justify-between overflow-hidden rounded-[28px] border p-[clamp(1.5rem,3vw,2.5rem)] transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)]",
+        s.frame,
       )}
     >
-      {variant === "photo" && r.photo ? (
-        <>
-          <Image src={r.photo} alt="" fill sizes="(min-width:1024px) 55vw, 100vw" className="object-cover opacity-70 transition-transform duration-700 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]" />
-          <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(3,7,18,0.35),rgba(3,7,18,0.55)_45%,rgba(3,7,18,0.95))]" />
-        </>
-      ) : (
-        <>
-          <div aria-hidden className="absolute inset-0 bg-[radial-gradient(80%_60%_at_85%_0%,rgba(216,178,106,0.32),transparent_65%),radial-gradient(60%_50%_at_0%_100%,rgba(138,90,30,0.25),transparent_70%)]" />
-        </>
-      )}
+      <div aria-hidden className={cn("absolute inset-0", s.wash)} />
 
       <div className="relative flex items-start justify-between gap-4">
         <Micro className="text-white/60">{r.place}</Micro>
-        <span className={cn(NAV_GLASS, "shrink-0 rounded-full px-3.5 py-2")}><Micro className="text-white/75">with FoodBuzz</Micro></span>
+        <span className={cn(NAV_GLASS, "shrink-0 rounded-full px-3.5 py-2")}>
+          <Micro className="text-white/75">with FoodBuzz</Micro>
+        </span>
       </div>
 
-      {variant === "gold" && (
-        <div className="relative my-8 w-[min(100%,26rem)] overflow-hidden rounded-[14px] border border-[#d8b26a]/25 bg-black/40">
-          <Image src="/assets/portfolio/case/qissah/profile.webp" alt="The qissahpk Instagram profile: 470 posts and 5,121 followers" width={646} height={206} className="h-auto w-full" />
-        </div>
-      )}
+      <div
+        className={cn(
+          "relative my-7 w-[min(100%,27rem)] overflow-hidden rounded-[14px] border bg-black/40 transition-transform duration-[700ms] ease-[cubic-bezier(.16,1,.3,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:-translate-y-1",
+          s.capture,
+        )}
+      >
+        <Image src={capture} alt={captureAlt} width={captureSize[0]} height={captureSize[1]} className="h-auto w-full" />
+      </div>
 
       <div className="relative">
         <h3 className="font-footer-display text-[clamp(1.6rem,3vw,2.3rem)] font-medium tracking-[-0.03em] text-white">{r.client}</h3>
-        <p
-          className={cn(
-            "mt-3 bg-gradient-to-b bg-clip-text font-footer-display text-[clamp(4rem,10vw,8rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-transparent",
-            variant === "gold" ? "from-[#fff5de] to-[#d8b26a]" : "from-white to-[#9dffdf]",
-          )}
-        >
+        <p className={cn("mt-3 bg-gradient-to-b bg-clip-text font-footer-display text-[clamp(3.6rem,9vw,7rem)] font-semibold leading-[0.9] tracking-[-0.05em] text-transparent", s.figure)}>
           <CountUp value={r.headline.value} />
         </p>
         <p className="mt-2 font-footer-text text-[1rem] text-white/70">{r.headline.label}</p>

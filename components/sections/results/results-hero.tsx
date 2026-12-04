@@ -9,6 +9,7 @@ import type { Scope } from "./results.config";
 import { CountUp } from "./count-up";
 import { Micro } from "./micro";
 import { ResultsPeaks } from "./results-peaks";
+import { ScopeSwitch } from "./scope-switch";
 
 type ResultsHeroProps = {
   scope: Scope;
@@ -66,18 +67,18 @@ export function ResultsHero({ scope, onScope, stats }: ResultsHeroProps) {
         className="pointer-events-none absolute inset-0 -z-10 opacity-[0.055] [background-image:linear-gradient(90deg,#fff_1px,transparent_1px),linear-gradient(180deg,#fff_1px,transparent_1px)] [background-size:clamp(3rem,6vw,5.5rem)_clamp(3rem,6vw,5.5rem)] [mask-image:radial-gradient(70%_60%_at_60%_40%,#000,transparent_75%)]"
       />
 
-      <div className="mx-auto grid min-h-svh max-w-[1440px] grid-rows-[auto_1fr_auto] gap-y-[clamp(1.5rem,4vh,3rem)] px-[clamp(1.25rem,5vw,4rem)] pb-[clamp(1.25rem,3vh,2rem)] pt-[clamp(6rem,13vh,8.5rem)]">
+      <div className="mx-auto grid min-h-svh max-w-[1440px] grid-rows-[auto_1fr_auto] gap-y-[clamp(1.25rem,3.5vh,2.5rem)] px-[clamp(1.25rem,5vw,4rem)] pb-[clamp(1.25rem,3vh,2rem)] pt-[clamp(5.5rem,12vh,8rem)]">
         <motion.div
-          className="flex items-center justify-between border-b border-white/10 pb-4"
+          className="flex items-center justify-between gap-4 border-b border-white/10 pb-4"
           initial={reduce ? false : { opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, ease: EASE, delay: 0.05 }}
         >
           <Micro rule>Results</Micro>
-          <Micro className="hidden sm:inline-flex">Growlytics · FoodBuzz · 2023 to 2026</Micro>
+          <ScopeSwitch scope={scope} onScope={onScope} />
         </motion.div>
 
-        <div className="grid items-center gap-x-[clamp(2rem,5vw,4.5rem)] gap-y-[clamp(2rem,5vh,3.5rem)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+        <div className="grid items-center gap-x-[clamp(2rem,5vw,4.5rem)] gap-y-[clamp(2rem,5vh,3.5rem)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)]">
           <div className="max-w-[48rem]">
             <GlowingText
               as="h1"
@@ -85,7 +86,7 @@ export function ResultsHero({ scope, onScope, stats }: ResultsHeroProps) {
               delay={0.22}
               stagger={0.026}
               lines={["Numbers you", "can check."]}
-              className="text-[clamp(2.4rem,5vw,5.5rem)]"
+              className="text-[clamp(2.3rem,4.5vw,5rem)]"
             />
             <motion.div
               aria-hidden
@@ -100,7 +101,8 @@ export function ResultsHero({ scope, onScope, stats }: ResultsHeroProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.1, ease: EASE, delay: 1.05 }}
             >
-              Paid media in Canada, Australia, the UK, the US, the Gulf and Pakistan, and restaurants grown with our
+              Paid media in Canada, Australia, the UK, the US, the UAE, Saudi Arabia
+              and Pakistan, and restaurants grown with our
               partner FoodBuzz. Every figure is copied from the platform it was earned on.
             </motion.p>
           </div>
@@ -117,7 +119,7 @@ export function ResultsHero({ scope, onScope, stats }: ResultsHeroProps) {
         </div>
 
         <motion.div
-          className="flex flex-wrap items-end justify-between gap-y-5 border-t border-white/10 pt-[clamp(1rem,2.2vh,1.5rem)]"
+          className="flex flex-wrap items-end justify-between gap-y-5 border-t border-white/10 pt-[clamp(0.875rem,1.9vh,1.4rem)]"
           initial={reduce ? false : { opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 1, ease: EASE, delay: 1.2 }}
@@ -126,7 +128,7 @@ export function ResultsHero({ scope, onScope, stats }: ResultsHeroProps) {
             {stats.map((s) => (
               <div key={s.label} className="min-w-[7rem]">
                 <dt className="sr-only">{s.label}</dt>
-                <dd className="font-footer-display text-[clamp(1.6rem,2.6vw,2.4rem)] font-semibold leading-none tracking-[-0.035em] text-white">
+                <dd className="font-footer-display text-[clamp(1.5rem,2.4vw,2.4rem)] font-semibold leading-none tracking-[-0.035em] text-white">
                   <CountUp value={s.value} duration={1.1} />
                 </dd>
                 <dd aria-hidden className="mt-2">
