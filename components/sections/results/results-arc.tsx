@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { ArcGallery, type ArcItem } from "@/components/ui/arc-gallery";
 import { GlowingText } from "@/components/ui/glowing-text";
@@ -15,16 +15,43 @@ type ResultsArcProps = {
   onSelect: (r: Result) => void;
 };
 
+const COUNT_WORD: Record<number, string> = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine" };
+
+/** Clear space kept under the heading, and above whatever is docked at the foot of the screen. */
+const BAND_GAP = 26;
+const FOOT = 96;
+
 /**
  * The featured results, on the arc. The section pins for a few screens and page scroll runs the
- * strip through it, so Lenis keeps driving the page; drag and throw still work, and a click opens
- * the result. The row sits low enough that the heading band above it is never crossed by a panel
- * title, and each poster is painted once per market switch.
+ * strip through it; drag and throw still work, and a click opens the result.
+ *
+ * The heading band is measured and handed to the gallery, which sizes the row inside what is left.
+ * Reserving a share of the height instead was what let a panel title ride up into the heading on a
+ * short window: the band is type, so it stops shrinking long before the window does.
  */
 export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
   const track = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLDivElement>(null);
+  const [band, setBand] = useState(170);
   const [panels, setPanels] = useState<{ scope: Scope; items: ArcItem[] } | null>(null);
   const travel = Math.max(3, Math.min(items.length - 1, 6));
+
+  useLayoutEffect(() => {
+    const el = bandRef.current;
+    if (!el) return;
+    const read = () => {
+      const h = Math.round(el.getBoundingClientRect().bottom - (track.current?.getBoundingClientRect().top ?? 0)) + BAND_GAP;
+      setBand((b) => (Math.abs(b - h) < 2 ? b : h));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    window.addEventListener("resize", read);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", read);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,15 +76,24 @@ export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
   return (
     <section ref={track} aria-label="Featured results" className="relative" style={{ height: `${100 + travel * 40}svh` }}>
       <div className="sticky top-0 h-svh overflow-hidden" data-cursor="explore">
-        <Band count={items.length} scope={scope} />
+        <div ref={bandRef} className="pointer-events-none absolute inset-x-0 top-0 z-[1] mx-auto max-w-[1440px] px-[clamp(1.25rem,5vw,4rem)] pt-[clamp(4.5rem,9.5svh,6.5rem)]">
+          <Micro rule className="mb-3">Featured</Micro>
+          <GlowingText
+            key={scope}
+            lines={[scope === "international" ? `${COUNT_WORD[items.length] ?? items.length} we would show first.` : "What we run in Pakistan."]}
+            leading={1.05}
+            className="text-[clamp(1.5rem,2.7vw,2.3rem)]"
+          />
+        </div>
+
         {live ? (
           <ArcGallery
             key={scope}
             items={live}
             track={track}
             travel={travel}
-            centerY={0.06}
-            fit={0.52}
+            band={band}
+            foot={FOOT}
             accent="#e7eaf3"
             ink="rgba(231,234,243,0.5)"
             titleWeight={500}
@@ -68,40 +104,14 @@ export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
             cursor={<OpenCursor />}
           />
         ) : (
-          <div className="absolute inset-x-0 top-[58%] flex -translate-y-1/2 justify-center gap-6 opacity-30">
+          <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 justify-center gap-6 opacity-30">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="aspect-[1.48] w-[min(34vw,500px)] animate-pulse rounded-[10px] bg-white/[0.04]" />
+              <div key={i} className="aspect-[1.48] w-[min(34vw,520px)] animate-pulse rounded-[10px] bg-white/[0.04]" />
             ))}
           </div>
         )}
       </div>
     </section>
-  );
-}
-
-/** The heading band. It owns the top of the screen; the strip starts below it. */
-function Band({ count, scope }: { count: number; scope: Scope }) {
-  return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-[1] mx-auto max-w-[1440px] px-[clamp(1.25rem,5vw,4rem)] pt-[clamp(5rem,10.5svh,7rem)]">
-      <div className="flex items-end justify-between gap-6 border-b border-white/[0.07] pb-[clamp(0.75rem,1.6vh,1.25rem)]">
-        <div>
-          <Micro rule className="mb-4">Featured</Micro>
-          <GlowingText
-            key={scope}
-            lines={[scope === "international" ? "Featured, worldwide." : "Featured, in Pakistan."]}
-            leading={1.05}
-            className="text-[clamp(1.75rem,3.4vw,2.9rem)]"
-          />
-        </div>
-        <div className="hidden shrink-0 text-right sm:block">
-          <Micro className="text-white/40">{String(count).padStart(2, "0")} results</Micro>
-          <p className="mt-2 font-footer-text text-[0.78rem] text-white/35">
-            <span className="[@media(pointer:coarse)]:hidden">Scroll or drag · click to open</span>
-            <span className="hidden [@media(pointer:coarse)]:inline">Swipe · tap to open</span>
-          </p>
-        </div>
-      </div>
-    </div>
   );
 }
 

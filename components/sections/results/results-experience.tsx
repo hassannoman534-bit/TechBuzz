@@ -59,14 +59,14 @@ export function ResultsExperience() {
     if (scope === "local") {
       return [
         { value: String(all.filter((r) => r.lane === "paid").length), label: "paid accounts" },
-        { value: "2", label: "restaurants with FoodBuzz" },
-        { value: "38.3M", label: "views on two reels" },
+        { value: "2", label: "restaurants, with FoodBuzz" },
+        { value: "38.3M", label: "views, two reels" },
       ];
     }
     return [
-      { value: String(all.length), label: "accounts on show" },
+      { value: String(all.length), label: "accounts" },
       { value: String(markets.length), label: "markets" },
-      { value: "38x", label: "top return on ad spend" },
+      { value: "38x", label: "best return on ad spend" },
     ];
   }, [scope, all, markets]);
 

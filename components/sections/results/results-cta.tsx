@@ -12,7 +12,7 @@ export function ResultsCta() {
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(45%_50%_at_50%_55%,rgb(34_216_255/0.08),transparent_70%)]" />
       <GlowingText lines={["Want numbers", "like these?"]} className="mx-auto text-[clamp(2.8rem,7.5vw,7rem)] text-white" />
       <p className="mx-auto mt-7 max-w-[42ch] font-footer-text text-[1.05rem] leading-[1.55] text-white/60">
-        Start with a free audit. We look at your ads, your pages and your numbers, and tell you what we would change first.
+        A free audit first: we read your ads, your pages and your numbers, then tell you what we would change.
       </p>
       <div className="mt-10 flex flex-wrap justify-center gap-3">
         <GlassButton href="/contact" variant="glow" size="lg" glowColor="cyan" trailingIcon={<ArrowRight size={18} />}>

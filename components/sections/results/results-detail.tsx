@@ -135,8 +135,7 @@ function DetailBody({ result: r, index, total, closeRef, onClose, onStep }: Body
             <>
               <CardFrame accent={accent} title={series.title} series={series} figure={r.headline.value} />
               <p className="mt-3 font-footer-text text-[0.78rem] leading-[1.5] text-white/45">
-                Marked against {series.shown} accounts of ours measured the same way, lowest to highest, on a
-                compressed scale so every one of them is visible.
+                Our {series.shown} accounts on this measure, lowest to highest, on a compressed scale.
               </p>
             </>
           ) : (

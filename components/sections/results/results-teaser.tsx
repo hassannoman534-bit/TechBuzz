@@ -23,7 +23,7 @@ export function ResultsTeaser({ className }: { className?: string }) {
       <div className="flex flex-wrap items-end justify-between gap-8">
         <div>
           <Micro rule className="mb-6">Results</Micro>
-          <GlowingText lines={["Numbers from", "real accounts."]} className="text-[clamp(2.4rem,5.6vw,5rem)] text-white" />
+          <GlowingText lines={["Numbers from", "live accounts."]} className="text-[clamp(2.4rem,5.6vw,5rem)] text-white" />
         </div>
         <GlassButton href="/results" variant="outline" size="md" trailingIcon={<ArrowRight size={16} />}>
           See every result

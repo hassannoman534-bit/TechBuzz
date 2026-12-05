@@ -50,7 +50,7 @@ export function ResultsFood({ sultan, qissah, onSelect }: ResultsFoodProps) {
           <GlowingText lines={["Restaurants people", "queue for."]} className="text-[clamp(2.4rem,5.6vw,5rem)]" />
         </div>
         <p className="max-w-[36ch] font-footer-text text-[0.95rem] leading-[1.55] text-white/55">
-          {BY_LINE.foodbuzz}. Ratings, reviews and views are public: search either restaurant and check them.
+          {BY_LINE.foodbuzz}. Ratings, reviews and view counts are public. Search either restaurant and check.
         </p>
       </div>
 

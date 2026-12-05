@@ -9,7 +9,6 @@ import type { Scope } from "./results.config";
 import { CountUp } from "./count-up";
 import { Micro } from "./micro";
 import { ResultsPeaks } from "./results-peaks";
-import { ScopeSwitch } from "./scope-switch";
 
 type ResultsHeroProps = {
   scope: Scope;
@@ -67,26 +66,16 @@ export function ResultsHero({ scope, onScope, stats }: ResultsHeroProps) {
         className="pointer-events-none absolute inset-0 -z-10 opacity-[0.055] [background-image:linear-gradient(90deg,#fff_1px,transparent_1px),linear-gradient(180deg,#fff_1px,transparent_1px)] [background-size:clamp(3rem,6vw,5.5rem)_clamp(3rem,6vw,5.5rem)] [mask-image:radial-gradient(70%_60%_at_60%_40%,#000,transparent_75%)]"
       />
 
-      <div className="mx-auto grid min-h-svh max-w-[1440px] grid-rows-[auto_1fr_auto] gap-y-[clamp(1.25rem,3.5vh,2.5rem)] px-[clamp(1.25rem,5vw,4rem)] pb-[clamp(1.25rem,3vh,2rem)] pt-[clamp(5.5rem,12vh,8rem)]">
-        <motion.div
-          className="flex items-center justify-between gap-4 border-b border-white/10 pb-4"
-          initial={reduce ? false : { opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.9, ease: EASE, delay: 0.05 }}
-        >
-          <Micro rule>Results</Micro>
-          <ScopeSwitch scope={scope} onScope={onScope} />
-        </motion.div>
-
-        <div className="grid items-center gap-x-[clamp(2rem,5vw,4.5rem)] gap-y-[clamp(2rem,5vh,3.5rem)] lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.15fr)]">
+      <div className="mx-auto grid min-h-svh max-w-[1440px] grid-rows-[1fr_auto] gap-y-[clamp(1.25rem,3.5vh,2.5rem)] px-[clamp(1.25rem,5vw,4rem)] pb-[clamp(1.25rem,3vh,2rem)] pt-[clamp(5.5rem,12vh,8rem)]">
+        <div className="grid items-center gap-x-[clamp(2rem,5vw,4.5rem)] gap-y-[clamp(2rem,5vh,3.5rem)] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.18fr)]">
           <div className="max-w-[48rem]">
             <GlowingText
               as="h1"
               trigger="mount"
-              delay={0.22}
+              delay={0.12}
               stagger={0.026}
               lines={["Numbers you", "can check."]}
-              className="text-[clamp(2.3rem,4.5vw,5rem)]"
+              className="text-[clamp(2.3rem,4.5vw,4.8rem)]"
             />
             <motion.div
               aria-hidden
@@ -101,9 +90,8 @@ export function ResultsHero({ scope, onScope, stats }: ResultsHeroProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 1.1, ease: EASE, delay: 1.05 }}
             >
-              Paid media in Canada, Australia, the UK, the US, the UAE, Saudi Arabia
-              and Pakistan, and restaurants grown with our
-              partner FoodBuzz. Every figure is copied from the platform it was earned on.
+              Paid media across seven markets, and restaurants grown with our partner FoodBuzz. Every figure here is
+              copied from the platform it was earned on.
             </motion.p>
           </div>
 

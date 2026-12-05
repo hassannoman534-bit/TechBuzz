@@ -47,12 +47,12 @@ export function ResultsLedger({ scope, results, market, onClearMarket, onSelect 
         <div>
           <Micro rule className="mb-6">The ledger</Micro>
           <GlowingText
-            lines={scope === "international" ? ["Every account,", "on the record."] : ["Every Pakistan", "account."]}
+            lines={scope === "international" ? ["Every account", "we run."] : ["Every account", "we run here."]}
             className="text-[clamp(2.4rem,5.6vw,5rem)]"
           />
         </div>
         <p className="max-w-[34ch] font-footer-text text-[0.95rem] leading-[1.55] text-white/55">
-          Each row is one account, copied from the dashboard it was earned in. Open a row for the full numbers.
+          One row per account. Open any row for the record behind the figure.
         </p>
       </div>
 

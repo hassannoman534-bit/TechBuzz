@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useLenis } from "lenis/react";
 import { GlowingText } from "@/components/ui/glowing-text";
 import { useFinePointer } from "@/lib/use-fine-pointer";
@@ -38,26 +38,56 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
   const reduce = useReducedMotionSafe();
   const list = useRef<HTMLUListElement>(null);
   const puck = useRef<HTMLDivElement>(null);
+  const plate = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<Market | null>(null);
+  const overRef = useRef<Market | null>(null);
+  useLayoutEffect(() => {
+    overRef.current = over;
+  }, [over]);
 
-  // The flag follows the pointer on its own easing, written straight to the element.
+  /**
+   * The flag badge. It lags the pointer, banks into the direction it is travelling and settles
+   * flat when the pointer stops, then drops away when it leaves the list. One loop, written
+   * straight to the two elements, and it stops as soon as everything has settled.
+   */
   useEffect(() => {
     const host = list.current;
     const el = puck.current;
-    if (!host || !el || !fine || reduce) return;
+    const card = plate.current;
+    if (!host || !el || !card || !fine || reduce) return;
     let raf = 0;
     let x = 0;
     let y = 0;
     let tx = 0;
     let ty = 0;
+    let tilt = 0;
+    let open = 0;
     let started = false;
-    const frame = () => {
-      raf = 0;
-      const k = 0.22;
-      x += (tx - x) * k;
-      y += (ty - y) * k;
+    let last = performance.now();
+
+    const frame = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const k = 1 - Math.exp(-dt * 13);
+      const dx = (tx - x) * k;
+      const dy = (ty - y) * k;
+      x += dx;
+      y += dy;
+      // bank with the travel, and let it fall back to flat on its own
+      const want = Math.max(-13, Math.min(13, dx * 0.85));
+      tilt += (want - tilt) * (1 - Math.exp(-dt * 9));
+      const goal = overRef.current ? 1 : 0;
+      open += (goal - open) * (1 - Math.exp(-dt * (goal ? 12 : 16)));
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%)`;
-      if (Math.abs(tx - x) + Math.abs(ty - y) > 0.4) raf = requestAnimationFrame(frame);
+      card.style.transform = `rotate(${tilt.toFixed(2)}deg) scale(${(0.72 + 0.28 * open).toFixed(3)})`;
+      card.style.opacity = open.toFixed(3);
+      const moving = Math.abs(tx - x) + Math.abs(ty - y) > 0.3 || Math.abs(tilt) > 0.05 || Math.abs(goal - open) > 0.002;
+      raf = moving ? requestAnimationFrame(frame) : 0;
+    };
+    const wake = () => {
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
     };
     const onMove = (e: PointerEvent) => {
       tx = e.clientX;
@@ -67,11 +97,15 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
         x = tx;
         y = ty;
       }
-      if (!raf) raf = requestAnimationFrame(frame);
+      wake();
     };
     host.addEventListener("pointermove", onMove, { passive: true });
+    host.addEventListener("pointerleave", wake);
+    host.addEventListener("pointerenter", wake);
     return () => {
       host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", wake);
+      host.removeEventListener("pointerenter", wake);
       cancelAnimationFrame(raf);
     };
   }, [fine, reduce]);
@@ -81,7 +115,11 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
       <Micro rule className="mb-6">Where</Micro>
       <GlowingText lines={[`${COUNT_WORD[rows.length] ?? rows.length} markets,`, "one team in Lahore."]} className="text-[clamp(2.4rem,5.6vw,5rem)]" />
 
-      <ul ref={list} data-cursor="hidden" className="mt-[clamp(2.5rem,6vh,4rem)] border-t border-white/10">
+      <ul
+        ref={list}
+        data-cursor="hidden"
+        className={cn("mt-[clamp(2.5rem,6vh,4rem)] border-t border-white/10", fine && !reduce && "[@media(hover:hover)_and_(pointer:fine)]:cursor-none")}
+      >
         {rows.map(({ market, count, top }, i) => (
           <li key={market}>
             <button
@@ -122,28 +160,26 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
       </ul>
 
       {fine && !reduce && (
-        <div
-          ref={puck}
-          aria-hidden
-          className="pointer-events-none fixed left-0 top-0 z-50 h-[2.1rem] w-[3.15rem] will-change-transform"
-        >
-          <div
-            className={cn(
-              "relative h-full w-full overflow-hidden rounded-[6px] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.85)] ring-1 ring-white/25 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(.16,1,.3,1)]",
-              over ? "scale-100 opacity-100" : "scale-50 opacity-0",
-            )}
-          >
-            {rows.map(({ market }) => (
-              <span
-                key={market}
-                className={cn(
-                  "absolute inset-0 transition-opacity duration-200",
-                  over === market ? "opacity-100" : "opacity-0",
-                )}
-              >
-                {FLAGS[market]}
-              </span>
-            ))}
+        <div ref={puck} aria-hidden className="pointer-events-none fixed left-0 top-0 z-50 will-change-transform">
+          <div ref={plate} className="origin-center opacity-0 will-change-transform">
+            <div className="relative rounded-[16px] border border-white/25 bg-[rgba(12,16,32,0.58)] px-[9px] pb-[9px] pt-[9px] shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-[12px] backdrop-saturate-150">
+              <div className="relative h-[2.9rem] w-[4.35rem] overflow-hidden rounded-[10px] ring-1 ring-black/40">
+                {rows.map(({ market }) => (
+                  <span
+                    key={market}
+                    className={cn("absolute inset-0 transition-opacity duration-200", over === market ? "opacity-100" : "opacity-0")}
+                  >
+                    {FLAGS[market]}
+                  </span>
+                ))}
+                {/* a single pass of light across the flag, so it reads as a surface and not a sticker */}
+                <span aria-hidden className="absolute inset-0 bg-[linear-gradient(118deg,transparent_38%,rgba(255,255,255,0.3)_47%,transparent_56%)]" />
+                <span aria-hidden className="absolute inset-0 shadow-[inset_0_0_14px_rgba(0,0,0,0.45)]" />
+              </div>
+              <p className="mt-[8px] text-center font-footer-text text-[0.6rem] font-medium uppercase leading-none tracking-[0.24em] text-white/75">
+                {over ? MARKETS[over].short : ""}
+              </p>
+            </div>
           </div>
         </div>
       )}

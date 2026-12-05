@@ -32,7 +32,7 @@ export function ResultsPeaks({ scope, onScope }: ResultsPeaksProps) {
       const stacked = cw < 440;
       // Height matters as much as width: a 696 by 540 card plus its step must still leave the
       // headline and the figures their rows on a 650px laptop screen.
-      const byHeight = (window.innerHeight - (stacked ? 280 : 314)) / (stacked ? 2.78 : 1.41);
+      const byHeight = (window.innerHeight - (stacked ? 250 : 236)) / (stacked ? 2.78 : 1.41);
       const raw = Math.min(440, stacked ? cw : (cw - 22) / 2, byHeight);
       const w = Math.max(170, Math.floor(raw / 10) * 10); // floor, so rounding never breaks the cap
       setFit((p) => (p && p.w === w && p.stacked === stacked ? p : { w, stacked }));

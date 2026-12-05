@@ -7,7 +7,9 @@
  *    `track` (Lenis moves window scroll, so this follows it), and by drag or throw. Only a
  *    horizontal trackpad swipe is taken over the canvas.
  *  - The photo overscan is 1.15 instead of 1.38, so painted posters keep their edges.
- *  - `centerY` moves the strip down the screen, so a section heading can sit above it.
+ *  - `band` and `foot` reserve pixels at the top and bottom of the section; the row is sized and
+ *    centred in what is left, so a heading above it and a docked control below it can never be
+ *    crossed by a panel, at any window height.
  *  - The panel under the pointer eases up a little, drawn in the same loop, not animated in CSS.
  *  - Strict types kept; everything else is the original.
  */
@@ -54,10 +56,10 @@ type Props = {
   track?: RefObject<HTMLElement | null>;
   /** How many panels the strip travels across the whole track. */
   travel?: number;
-  /** Where the row sits down the screen, as a share of the section height from the middle. */
-  centerY?: number;
-  /** The share of the section height one panel may fill, so a heading band can keep its room. */
-  fit?: number;
+  /** Pixels reserved at the top of the section, for a heading band. */
+  band?: number;
+  /** Pixels reserved at the bottom, for anything docked there. */
+  foot?: number;
 };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -145,15 +147,22 @@ void main() {
  * into colour; stop, and it eases flat again. The pictures drift inside their frames as they cross the screen, the
  * panels wipe in one after another on load, and a round button follows the pointer over the panels.
  */
-export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 1.48, accent = "#9db4ff", ink = "rgba(255,255,255,0.7)", titleWeight = 500, captionWeight = 400, cursor, children, className = "", onSelect, track, travel = 6, centerY = 0.075, fit: fitShare = 0.72 }: Props) {
+export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 1.48, accent = "#9db4ff", ink = "rgba(255,255,255,0.7)", titleWeight = 500, captionWeight = 400, cursor, children, className = "", onSelect, track, travel = 6, band = 0, foot = 0 }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const settings = useRef({ curve, split, parallax, travel, centerY });
+  const settings = useRef({ curve, split, parallax, travel, band, foot });
   const selectRef = useRef(onSelect);
+  const relayout = useRef<() => void>(() => {});
   useEffect(() => {
-    settings.current = { curve, split, parallax, travel, centerY };
+    settings.current = { curve, split, parallax, travel, band, foot };
     selectRef.current = onSelect;
   });
+  // The band is measured in the page, so it arrives after the first paint and changes with the
+  // window. Re-run the layout rather than the whole effect: tearing down the GL context to move
+  // a row down by twenty pixels would drop every texture with it.
+  useEffect(() => {
+    relayout.current();
+  }, [band, foot]);
 
   useEffect(() => {
     const pane = panel.current!;
@@ -277,6 +286,12 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     };
     const paintAll = () => items.forEach((_, i) => paint(i));
 
+    /** Middle of the row, measured from the middle of the section, y down. */
+    const rowCentre = (h: number) => {
+      const { band: b, foot: f } = settings.current;
+      return b + Math.max(120, h - b - f) / 2 - h / 2;
+    };
+
     const layout = () => {
       W = pane.clientWidth;
       H = pane.clientHeight;
@@ -287,12 +302,13 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       // A tablet held upright gets the phone's large single panel, not a laptop's small row.
       const upright = !phone && W < 1024 && H > W;
       const tall = 0.044 * 1.6 + 1 / ratio + 0.033 * 5.15;
-      const w = phone ? Math.min(W * 0.8, 380, (H * fitShare) / tall) : upright ? Math.min(W * 0.64, 560, (H * fitShare) / tall) : Math.min(W * 0.36, 600, (H * fitShare) / tall);
+      const room = Math.max(120, H - settings.current.band - settings.current.foot);
+      const w = phone ? Math.min(W * 0.8, 380, room / tall) : upright ? Math.min(W * 0.64, 560, room / tall) : Math.min(W * 0.36, 620, room / tall);
       // A panel: the name, the picture and up to three lines of caption under it. The type scales with the panel but
       // never drops below a readable size on small screens, and wraps wider there.
       const name = Math.max(w * 0.044, 15);
       const cap = Math.max(w * 0.033, 13);
-      const wrap = phone ? w * 0.92 : w * 0.66;
+      const wrap = phone ? w * 0.92 : w * 0.82;
       const top = name * 1.6;
       const img = w / ratio;
       size = { w, h: top + img + cap * (1.1 + 1.35 * 3), img, top, name, cap, wrap };
@@ -370,8 +386,8 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       gl.uniform1i(U.photo, 1);
       gl.uniform4f(U.img, 0, size.top, size.w, size.img);
       gl.uniform1f(U.radius, 10);
-      const { parallax, centerY: cyShare } = settings.current;
-      const cy = H * cyShare;
+      const { parallax } = settings.current;
+      const cy = rowCentre(H);
       if (hov.length !== n) hov = new Float32Array(n);
       const hovK = 1 - Math.exp(-dt * 11);
       let hovMoving = false;
@@ -456,6 +472,10 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     io.observe(pane);
 
     layout();
+    relayout.current = () => {
+      layout();
+      wake();
+    };
     const loaders = pictures.map((img, i) => {
       const fn = () => {
         upload(i);
@@ -538,7 +558,7 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
         const b = pane.getBoundingClientRect();
         const tx = e.clientX - b.left - b.width / 2;
         const ty = e.clientY - b.top - b.height / 2;
-        const top = H * settings.current.centerY - size.h / 2 + size.top;
+        const top = rowCentre(H) - size.h / 2 + size.top;
         const hit = hits.find((h) => Math.abs(tx - h.x) < size.w / 2 && ty > top && ty < top + size.img);
         if (hit) at = hit.i;
       }
@@ -577,6 +597,7 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       pictures.forEach((img, i) => img.removeEventListener("load", loaders[i]));
       cancelAnimationFrame(raf);
       io.disconnect();
+      relayout.current = () => {};
       clearTimeout(timer);
       ro.disconnect();
       pane.removeEventListener("pointermove", onMove);
@@ -598,7 +619,7 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, [items, accent, ink, titleWeight, captionWeight, ratio, track, fitShare]);
+  }, [items, accent, ink, titleWeight, captionWeight, ratio, track]);
 
   return (
     <section className={`relative ${className}`}>
