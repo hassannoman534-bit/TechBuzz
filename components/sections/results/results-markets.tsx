@@ -17,8 +17,13 @@ type ResultsMarketsProps = {
 
 /** So the heading counts what is actually on the page rather than a number written by hand. */
 const COUNT_WORD: Record<number, string> = { 1: "One", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight" };
+/**
+ * Per character delays. Arriving runs left to right; leaving runs right to left, and used to be so
+ * quick across the two that it read as the fill simply switching off. Leaving is still the faster of
+ * the two, but now slow enough to see the direction it goes in.
+ */
 const IN_STEP = 26;
-const OUT_STEP = 14;
+const OUT_STEP = 26;
 
 /**
  * The markets, set as a list of giant names.
@@ -40,10 +45,22 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
   const puck = useRef<HTMLDivElement>(null);
   const plate = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<Market | null>(null);
+  /**
+   * Which flag the badge is showing, and the one it is replacing. Held apart from `over` so the badge
+   * keeps its face while it fades out on the way off the list, and so moving between two rows has
+   * something to animate from rather than cross fading in place.
+   */
+  const [face, setFace] = useState<{ cur: Market | null; prev: Market | null }>({ cur: null, prev: null });
   const overRef = useRef<Market | null>(null);
   useLayoutEffect(() => {
     overRef.current = over;
   }, [over]);
+
+  const enter = (m: Market) => {
+    setOver(m);
+    setFace((f) => (f.cur === m ? f : { cur: m, prev: f.cur }));
+  };
+  const leave = (m: Market) => setOver((o) => (o === m ? null : o));
 
   /**
    * The flag badge. It lags the pointer, banks into the direction it is travelling and settles
@@ -117,21 +134,31 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
 
       <ul
         ref={list}
-        data-cursor="hidden"
-        className={cn("mt-[clamp(2.5rem,6vh,4rem)] border-t border-white/10", fine && !reduce && "[@media(hover:hover)_and_(pointer:fine)]:cursor-none")}
+        // Only while a row is actually under the pointer. Held on the list, the gaps between rows had
+        // the site cursor switched off with no flag to replace it, so the pointer vanished entirely.
+        data-cursor={over && fine && !reduce ? "hidden" : undefined}
+        onPointerLeave={() => setOver(null)}
+        className="mt-[clamp(2.5rem,6vh,4rem)] border-t border-white/10"
       >
         {rows.map(({ market, count, top }, i) => (
           <li key={market}>
             <button
               type="button"
-              onPointerEnter={() => setOver(market)}
-              onPointerLeave={() => setOver((m) => (m === market ? null : m))}
+              onPointerEnter={() => enter(market)}
+              onPointerLeave={() => leave(market)}
               onClick={() => {
+                // The page is about to travel to the ledger, leaving this row behind under a pointer
+                // that has not moved, so drop the hover here rather than waiting for an event that
+                // will not arrive.
+                setOver(null);
                 onPick(market);
                 const el = document.getElementById("ledger");
                 if (el) lenis?.scrollTo(el, { offset: -40 });
               }}
-              className="group relative grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-[clamp(0.75rem,2vw,1.75rem)] border-b border-white/10 py-[clamp(0.75rem,1.8vh,1.25rem)] text-left outline-none"
+              // A button carries cursor: default in the browser's own stylesheet, and a declared value
+              // beats an inherited one, so the site's cursor: none on the body never reached these rows
+              // and the system arrow sat next to the flag.
+              className="group relative grid w-full cursor-none grid-cols-[auto_1fr_auto] items-center gap-x-[clamp(0.75rem,2vw,1.75rem)] border-b border-white/10 py-[clamp(0.75rem,1.8vh,1.25rem)] text-left outline-none"
             >
               <span aria-hidden className="pointer-events-none absolute inset-x-0 inset-y-px -z-10 origin-left scale-x-0 bg-[linear-gradient(90deg,rgba(255,255,255,0.05),transparent_60%)] transition-transform duration-[700ms] ease-[cubic-bezier(.16,1,.3,1)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-x-100 group-focus-visible:scale-x-100" />
 
@@ -162,23 +189,41 @@ export function ResultsMarkets({ rows, onPick }: ResultsMarketsProps) {
       {fine && !reduce && (
         <div ref={puck} aria-hidden className="pointer-events-none fixed left-0 top-0 z-50 will-change-transform">
           <div ref={plate} className="origin-center opacity-0 will-change-transform">
-            <div className="relative rounded-[16px] border border-white/25 bg-[rgba(12,16,32,0.58)] px-[9px] pb-[9px] pt-[9px] shadow-[0_24px_50px_-18px_rgba(0,0,0,0.95),inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-[12px] backdrop-saturate-150">
-              <div className="relative h-[2.9rem] w-[4.35rem] overflow-hidden rounded-[10px] ring-1 ring-black/40">
+            <div className="relative rounded-[13px] border border-white/30 bg-[rgba(10,14,30,0.66)] p-[5px] shadow-[0_18px_38px_-14px_rgba(0,0,0,0.95),0_0_22px_-8px_rgba(123,97,255,0.55),inset_0_1px_0_rgba(255,255,255,0.45)] backdrop-blur-[14px] backdrop-saturate-[1.7]">
+              {/* The flags ride a column: the one leaving goes up, the one arriving comes from below. */}
+              <div className="relative h-[1.73rem] w-[2.6rem] overflow-hidden rounded-[8px] ring-1 ring-inset ring-white/20">
                 {rows.map(({ market }) => (
                   <span
                     key={market}
-                    className={cn("absolute inset-0 transition-opacity duration-200", over === market ? "opacity-100" : "opacity-0")}
+                    className={cn(
+                      "absolute inset-0 transition-[translate,opacity] duration-[460ms] ease-[cubic-bezier(.16,1,.3,1)] will-change-[translate,opacity] [&_svg]:h-full [&_svg]:w-full",
+                      face.cur === market
+                        ? "translate-y-0 opacity-100"
+                        : face.prev === market
+                          ? "-translate-y-[115%] opacity-0"
+                          : "translate-y-[115%] opacity-0",
+                    )}
                   >
                     {FLAGS[market]}
                   </span>
                 ))}
-                {/* a single pass of light across the flag, so it reads as a surface and not a sticker */}
-                <span aria-hidden className="absolute inset-0 bg-[linear-gradient(118deg,transparent_38%,rgba(255,255,255,0.3)_47%,transparent_56%)]" />
-                <span aria-hidden className="absolute inset-0 shadow-[inset_0_0_14px_rgba(0,0,0,0.45)]" />
+                {/* Re-keyed on the market, so the light crosses the flag again each time one arrives. */}
+                <span key={face.cur ?? "none"} aria-hidden className="absolute inset-0 animate-[sheen_620ms_cubic-bezier(.16,1,.3,1)_both] bg-[linear-gradient(118deg,transparent_34%,rgba(255,255,255,0.45)_47%,transparent_60%)]" />
+                <span aria-hidden className="absolute inset-0 rounded-[8px] shadow-[inset_0_0_10px_rgba(0,0,0,0.5)]" />
               </div>
-              <p className="mt-[8px] text-center font-footer-text text-[0.6rem] font-medium uppercase leading-none tracking-[0.24em] text-white/75">
-                {over ? MARKETS[over].short : ""}
-              </p>
+              <div className="relative mt-[4px] h-[0.62rem] overflow-hidden">
+                {rows.map(({ market }) => (
+                  <span
+                    key={market}
+                    className={cn(
+                      "absolute inset-x-0 block text-center font-footer-text text-[0.5rem] font-semibold uppercase leading-[0.62rem] tracking-[0.26em] text-white/80 transition-[translate,opacity] duration-[460ms] ease-[cubic-bezier(.16,1,.3,1)]",
+                      face.cur === market ? "translate-y-0 opacity-100" : face.prev === market ? "-translate-y-full opacity-0" : "translate-y-full opacity-0",
+                    )}
+                  >
+                    {MARKETS[market].short}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
         </div>
@@ -196,7 +241,7 @@ function Name({ name }: { name: string }) {
       key={`${ch}-${i}`}
       className={
         fill
-          ? "inline-block translate-y-[105%] opacity-0 transition-[transform,opacity] duration-[420ms] ease-[cubic-bezier(.16,1,.3,1)] will-change-transform [transition-delay:var(--dout)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:[transition-delay:var(--din)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:duration-[620ms] group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100"
+          ? "inline-block translate-y-[105%] opacity-0 transition-[translate,opacity] duration-[520ms] ease-[cubic-bezier(.16,1,.3,1)] will-change-[translate,opacity] [transition-delay:var(--dout)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-y-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:group-hover:[transition-delay:var(--din)] [@media(hover:hover)_and_(pointer:fine)]:group-hover:duration-[620ms] group-focus-visible:translate-y-0 group-focus-visible:opacity-100 [@media(pointer:coarse)]:translate-y-0 [@media(pointer:coarse)]:opacity-100"
           : "inline-block"
       }
       style={fill ? ({ "--din": `${i * IN_STEP}ms`, "--dout": `${(n - 1 - i) * OUT_STEP}ms` } as CSSProperties) : undefined}

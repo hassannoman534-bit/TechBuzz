@@ -3,7 +3,7 @@ import type { Market } from "./results.config";
 
 /**
  * Flags for the market list's cursor, drawn as SVG rather than loaded as images: they ride a
- * pointer at about 46px wide, so a file per country would be three network round trips for
+ * pointer at about 42px wide, so a file per country would be three network round trips for
  * something the browser can draw from a few paths.
  *
  * All seven share a 3:2 tile so the cursor never changes shape between rows, which is not every

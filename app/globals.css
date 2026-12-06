@@ -252,6 +252,12 @@
   to   { transform: translateX(-50%); }
 }
 
+/* One pass of light across a small surface, replayed by re-keying the element that carries it. */
+@keyframes sheen {
+  from { transform: translateX(-120%); }
+  to   { transform: translateX(120%); }
+}
+
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(24px); }
   to   { opacity: 1; transform: translateY(0); }

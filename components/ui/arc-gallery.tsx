@@ -286,10 +286,22 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
     };
     const paintAll = () => items.forEach((_, i) => paint(i));
 
+    /**
+     * The reserved strips, clamped against the viewport. A caller measures the band in the page and
+     * can hand over a figure far larger than the screen if its own measurement goes wrong; without a
+     * ceiling that silently collapses the row to the floor below and the gallery renders as a line of
+     * slivers, or nothing. Half the height for the band and a quarter for the foot still leaves a
+     * usable row, so a bad number degrades instead of destroying.
+     */
+    const strips = (h: number) => ({
+      b: Math.max(0, Math.min(settings.current.band, h * 0.5)),
+      f: Math.max(0, Math.min(settings.current.foot, h * 0.25)),
+    });
+
     /** Middle of the row, measured from the middle of the section, y down. */
     const rowCentre = (h: number) => {
-      const { band: b, foot: f } = settings.current;
-      return b + Math.max(120, h - b - f) / 2 - h / 2;
+      const { b, f } = strips(h);
+      return b + Math.max(160, h - b - f) / 2 - h / 2;
     };
 
     const layout = () => {
@@ -302,7 +314,8 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
       // A tablet held upright gets the phone's large single panel, not a laptop's small row.
       const upright = !phone && W < 1024 && H > W;
       const tall = 0.044 * 1.6 + 1 / ratio + 0.033 * 5.15;
-      const room = Math.max(120, H - settings.current.band - settings.current.foot);
+      const { b: bandPx, f: footPx } = strips(H);
+      const room = Math.max(160, H - bandPx - footPx);
       const w = phone ? Math.min(W * 0.8, 380, room / tall) : upright ? Math.min(W * 0.64, 560, room / tall) : Math.min(W * 0.36, 620, room / tall);
       // A panel: the name, the picture and up to three lines of caption under it. The type scales with the panel but
       // never drops below a readable size on small screens, and wraps wider there.
@@ -445,6 +458,16 @@ export function ArcGallery({ items, curve = 1, split = 1, parallax = 1, ratio = 
         dot.style.transform = `translate3d(${(W / 2 + ptr.x).toFixed(1)}px, ${(H / 2 + ptr.y).toFixed(1)}px, 0) translate(-50%, -50%) scale(${ptr.on.toFixed(3)})`;
       }
       el.style.cursor = hovered >= 0 && items[hovered].href ? "pointer" : "";
+      // The gallery supplies its own cursor, but only over a panel. Tell the site cursor to stand
+      // down for exactly that span, so the two are never both on screen and the gaps between panels
+      // are not left with no cursor at all.
+      if (dot) {
+        const want = hovered >= 0 ? "hidden" : "";
+        if (pane.dataset.cursor !== want) {
+          if (want) pane.dataset.cursor = want;
+          else delete pane.dataset.cursor;
+        }
+      }
 
       // Rest once the reveal is done and the strip, the swell and the cursor have all settled, or when off screen; the
       // wheel, the pointer or a resize wakes it.

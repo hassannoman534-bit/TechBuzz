@@ -39,8 +39,15 @@ export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
   useLayoutEffect(() => {
     const el = bandRef.current;
     if (!el) return;
+    /**
+     * Measured against the element's own offset parent, which is the sticky pane, never against the
+     * section's viewport rect. The section is several screens tall and pins, so its rect top runs to
+     * minus two thousand as the page scrolls; reading the band from it returned 1733 instead of 173
+     * the moment anything re-measured mid-scroll, `room` fell to its floor, and every panel collapsed.
+     * offsetTop and offsetHeight are layout values, so they do not move with the scroll.
+     */
     const read = () => {
-      const h = Math.round(el.getBoundingClientRect().bottom - (track.current?.getBoundingClientRect().top ?? 0)) + BAND_GAP;
+      const h = el.offsetTop + el.offsetHeight + BAND_GAP;
       setBand((b) => (Math.abs(b - h) < 2 ? b : h));
     };
     read();
@@ -75,7 +82,9 @@ export function ResultsArc({ scope, items, onSelect }: ResultsArcProps) {
 
   return (
     <section ref={track} aria-label="Featured results" className="relative" style={{ height: `${100 + travel * 40}svh` }}>
-      <div className="sticky top-0 h-svh overflow-hidden" data-cursor="explore">
+      {/* No cursor mode is set here: the gallery marks its own pane while a panel is under the
+          pointer, so the Open badge and the site cursor are never both on screen. */}
+      <div className="sticky top-0 h-svh overflow-hidden">
         <div ref={bandRef} className="pointer-events-none absolute inset-x-0 top-0 z-[1] mx-auto max-w-[1440px] px-[clamp(1.25rem,5vw,4rem)] pt-[clamp(4.5rem,9.5svh,6.5rem)]">
           <Micro rule className="mb-3">Featured</Micro>
           <GlowingText
