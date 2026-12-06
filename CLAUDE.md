@@ -1,0 +1,6 @@
+## Installed skills: project rules always win
+Order of authority: this file, claude/PROJECT_HANDOFF6.md, then any skill.
+- superpowers: use systematic-debugging for any bug, verification-before-completion before ANY claim that something works, is fixed, or is pushed, writing-plans only for multi-file features. Do NOT hold work behind the brainstorming approval gate on a clear request: start in the first reply and ask only for decisions that are mine (real client data, consent, attribution, taste). Skip using-git-worktrees and finishing-a-development-branch: this repo commits to main, tags, and pushes HEAD:main.
+- motionsites-web-builder: reference only, per hard rule 7. Read the closest example, rebuild natively in the project's tokens (#030712, Syne, glowing-text pattern). Never output a standalone index.html. No gsap or ScrollTrigger, one Lenis instance, WebGL context budget applies, no hotlinked media from its shelf (self-host or ask me for real client assets), no invented copy, no MotionSites credit line in chat or code.
+- graphify: for architecture or "where is X" questions, run graphify query / path / explain before grepping. Run graphify update . after large changes. graphify-out/ stays gitignored.
+- caveman: terse chat replies and summaries only. Commits, code comments, docs, handoffs and // TODO Malik: markers stay plain full sentences.

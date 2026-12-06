@@ -51,3 +51,9 @@ techbuzz_portfolio_downloader
 # Inbound artifacts, not repo content: their source lands in git once applied, and
 # one of them is 4.2 MB. Treat as untrusted input — some carry an apply-prompt .txt.
 /*.zip
+
+# Inbound skill archives, same category as the zips above (skills.rar is 2.4 MB).
+/*.rar
+
+# graphify's knowledge graph output: generated, machine-specific, regenerate with `graphify update .`
+graphify-out/
