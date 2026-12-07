@@ -13,8 +13,13 @@ export type CeoMessageContent = {
     logoAlt: string;
     logoWidth: number;
     logoHeight: number;
+    /** How long the mark holds, counted from its first painted frame, ms. */
     holdMs: number;
     reducedHoldMs: number;
+    /** The hero builds behind the still opaque plate for this long before it leaves, ms. */
+    prewarmMs: number;
+    /** How long the plate takes to leave, ms. */
+    exitMs: number;
   };
   portrait: { src: string; alt: string; width: number; height: number };
   heading: {
@@ -33,8 +38,10 @@ export const ceoMessage: CeoMessageContent = {
     logoAlt: "TechBuzz",
     logoWidth: 2167,
     logoHeight: 1004,
-    holdMs: 2400,
+    holdMs: 1700,
     reducedHoldMs: 900,
+    prewarmMs: 380,
+    exitMs: 700,
   },
   portrait: {
     src: "/assets/ceo/usman-shabbir-v2.webp",

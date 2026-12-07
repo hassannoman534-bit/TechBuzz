@@ -1,0 +1,57 @@
+/*
+  CEO page logo intro. Pure CSS so it starts on the first painted frame, before
+  hydration. Transform and opacity only.
+
+  0.12s  the mark rises in            (0.95s)
+  0.35s  the hairline draws under it  (0.9s)
+  0.75s  one band of light crosses it (1.05s)
+  Hold ends at intro.holdMs (1.7s) measured on the mark's own clock.
+*/
+.ceo-intro-mark {
+  animation: ceo-intro-rise 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
+}
+.ceo-intro-sheen {
+  background: linear-gradient(
+    100deg,
+    rgba(124, 233, 255, 0) 30%,
+    rgba(201, 194, 255, 0.95) 47%,
+    rgba(255, 255, 255, 1) 50%,
+    rgba(124, 233, 255, 0.9) 53%,
+    rgba(124, 233, 255, 0) 70%
+  );
+  transform: translate3d(-60%, 0, 0);
+  animation: ceo-intro-sweep 1.05s cubic-bezier(0.45, 0, 0.2, 1) 0.75s both;
+}
+.ceo-intro-rule {
+  width: clamp(5rem, 14vw, 9rem);
+  background: linear-gradient(90deg, rgba(201, 194, 255, 0), rgba(201, 194, 255, 0.7), rgba(124, 233, 255, 0));
+  transform-origin: center;
+  animation: ceo-intro-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+.ceo-intro-glow {
+  width: min(70vw, 46rem);
+  aspect-ratio: 2 / 1;
+  margin: calc(min(70vw, 46rem) / -4) 0 0 calc(min(70vw, 46rem) / -2);
+  background: radial-gradient(closest-side, rgba(123, 97, 255, 0.16), rgba(91, 124, 255, 0.06) 55%, rgba(3, 7, 18, 0));
+  animation: ceo-intro-fade 1.2s ease-out 0.05s both;
+}
+@keyframes ceo-intro-rise {
+  from { opacity: 0; transform: translate3d(0, 12px, 0) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ceo-intro-sweep {
+  from { transform: translate3d(-60%, 0, 0); }
+  to { transform: translate3d(160%, 0, 0); }
+}
+@keyframes ceo-intro-draw {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+@keyframes ceo-intro-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ceo-intro-mark, .ceo-intro-rule, .ceo-intro-glow { animation: none; }
+  .ceo-intro-sheen { animation: none; opacity: 0; }
+}

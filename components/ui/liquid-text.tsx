@@ -752,6 +752,8 @@ export function LiquidText({
   */
   const [dead, setDead] = useState(false);
   const revivals = useRef(0);
+  /** Fresh canvases tried in a row for a context that came back dead on setup. */
+  const fresh = useRef(0);
   const [layout, setLayout] = useState<Layout | null>(null);
 
   const glRef = useRef<GLState | null>(null);
@@ -902,13 +904,42 @@ export function LiquidText({
       antialias: false,
       alpha: true,
     });
-    if (!gl) return;
+    /*
+      A canvas whose context was already released hands the same dead context
+      back forever, and nothing above caught it.
+
+      Next 16 with cacheComponents keeps a page you navigate away from mounted
+      but hidden, and runs its effect cleanups, so the cleanup below released
+      this canvas's context while the canvas stayed in the DOM. Coming back ran
+      this effect again on that same element: getContext returned the dead
+      context, the shaders came back null, the early return skipped the lost
+      listener, and the visitor got a white box with Chrome's broken image icon
+      where the word should be. Measured: second visit to the CEO page, one
+      visible dead canvas, every time.
+
+      A dead or unusable context now gets a brand new canvas element (it is
+      keyed on epoch), and if a fresh element still cannot get a working
+      context, the surface settles on the text fallback. Never an empty box.
+    */
+    if (!gl || gl.isContextLost()) {
+      if (fresh.current < 2) {
+        fresh.current += 1;
+        setEpoch((v) => v + 1);
+      } else {
+        setDead(true);
+      }
+      return;
+    }
     const vs = compile(gl, gl.VERTEX_SHADER, VERT);
     const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
     const prog = gl.createProgram();
     const buf = gl.createBuffer();
     const tex = gl.createTexture();
-    if (!vs || !fs || !prog || !buf || !tex) return;
+    if (!vs || !fs || !prog || !buf || !tex) {
+      setDead(true);
+      return;
+    }
+    fresh.current = 0;
     gl.attachShader(prog, vs);
     gl.attachShader(prog, fs);
     gl.bindAttribLocation(prog, 0, "aPos");
