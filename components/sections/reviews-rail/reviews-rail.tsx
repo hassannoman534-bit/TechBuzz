@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { motion, useInView } from "framer-motion";
+import { AnimatePresence, motion, useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import TeamLanyardRail from "@/components/ui/team-lanyard-rail";
@@ -14,6 +14,7 @@ import {
   reviewsSource,
   type Review,
 } from "./reviews-rail.config";
+import { ReviewQuote } from "./review-quote";
 
 type ReviewsRailProps = {
   className?: string;
@@ -43,7 +44,9 @@ function Stars({ rating }: { rating: number }): React.ReactElement {
 /**
  * Google reviews, above the footer on /services.
  *
- * The rail itself is components/ui/team-lanyard-rail, dropped in unmodified.
+ * The rail itself is components/ui/team-lanyard-rail. Two edits made to it: a
+ * middot for the caption separator, and the badge back laid out as one flow
+ * column so a five line pull can never run into the tags.
  * It was written for team badges, so the mapping is worth stating once:
  *
  *   name  -> the reviewer, or the subject of the review until a name is confirmed
@@ -175,36 +178,47 @@ export function ReviewsRail({ className, autoplay = true }: ReviewsRailProps): R
               here. Height is allowed to change: this sits directly above the
               footer, so a taller quote moves the footer down and nothing else.
             */}
-            <div className="min-h-[clamp(5.5rem,9vh,6.5rem)]">
-              {review ? (
+            {/*
+              popLayout: the outgoing review leaves absolutely positioned while
+              the incoming one takes the flow, so the two crossfade instead of
+              the block collapsing to zero between them and the footer below
+              jumping. The exit is short because a sweep along the rail can
+              swap reviews a few times in a second.
+            */}
+            <div className="relative min-h-[clamp(5.5rem,9vh,6.5rem)]">
+              <AnimatePresence mode="popLayout" initial={false}>
+                {review ? (
                   <motion.figure
                     key={review.id}
-                    initial={reduce ? { opacity: 0 } : { opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={reduce ? { duration: 0.01 } : { duration: 0.3, ease: EASE }}
+                    className="w-full"
+                    initial={{ opacity: 1 }}
+                    animate={{ opacity: 1 }}
+                    exit={reduce ? { opacity: 0, transition: { duration: 0.01 } } : { opacity: 0, y: -4, transition: { duration: 0.16, ease: EASE } }}
                   >
-                    <blockquote
-                      className="font-footer-text text-balance text-[clamp(0.95rem,1.15vw,1.08rem)] leading-relaxed text-white/80"
-                      cite={reviewsSource.url}
+                    <ReviewQuote review={review} cite={reviewsSource.url} reduce={reduce} />
+                    <motion.figcaption
+                      initial={reduce ? { opacity: 1 } : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={reduce ? { duration: 0.01 } : { duration: 0.6, ease: EASE, delay: 0.38 }}
+                      className="mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[0.72rem] uppercase tracking-[0.2em] text-white/40"
                     >
-                      {review.quote}
-                    </blockquote>
-                    <figcaption className="mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[0.72rem] uppercase tracking-[0.2em] text-white/40">
                       <Stars rating={review.rating} />
                       <span>{review.author ?? `${reviewsSource.label} review`}</span>
-                    </figcaption>
+                    </motion.figcaption>
                   </motion.figure>
                 ) : (
                   <motion.p
                     key="idle"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
+                    exit={{ opacity: 0, transition: { duration: reduce ? 0.01 : 0.16 } }}
                     transition={reduce ? { duration: 0.01 } : { duration: 0.3, ease: EASE }}
-                    className="font-footer-text text-[clamp(0.95rem,1.15vw,1.08rem)] leading-relaxed text-white/35"
+                    className="w-full font-footer-text text-[clamp(0.95rem,1.15vw,1.08rem)] leading-relaxed text-white/35"
                   >
                     {reviewsContent.idle}
                   </motion.p>
                 )}
+              </AnimatePresence>
             </div>
 
             <div aria-hidden className="horizon mx-auto mt-6 w-full max-w-[22rem]" />

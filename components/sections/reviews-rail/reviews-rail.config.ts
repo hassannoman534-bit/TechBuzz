@@ -107,6 +107,21 @@ export const reviews: Review[] = [
     pull: "Professional, responsive, and delivers great digital marketing results.",
     tags: ["Social media", "Delivery"],
   },
+  // TODO Malik: fifth badge. Paste one more client review from the Google
+  // listing, verbatim, and the rail lays out five on its own (checked at
+  // 1920, 1440 and 1280 wide). The API read on 2026-11-15 only returned the
+  // four above plus one staff review, so there is no fifth client quote in the
+  // repo to use. Keep `pull` to a sentence of about 20 words or fewer: the badge
+  // back shows five lines. Tone 4 (#b4a6ff) is the one slot not in use yet.
+  // {
+  //   id: "",
+  //   topic: "",
+  //   rating: 5,
+  //   tone: 4,
+  //   quote: "",
+  //   pull: "",
+  //   tags: ["", ""],
+  // },
 ];
 
 export const reviewsContent = {

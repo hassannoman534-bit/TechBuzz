@@ -682,3 +682,33 @@ img, video {
   keeps them out of paint entirely until a badge is actually turned over.
 */
 [data-badge][data-flipped="false"] [data-qr] { display: none; }
+
+/*
+  Review quote under the lanyard rail: masked word pull-up.
+
+  Each word sits in its own clip slot and rises out of it, staggered by --i
+  times --step (set inline, capped so the whole cascade spreads over about
+  0.45s). The slot is padded and pulled back by the same amount so descenders
+  and commas are not clipped. Transform and opacity only.
+*/
+.review-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding: 0 0.08em 0.16em;
+  margin: 0 -0.08em -0.16em;
+}
+.review-word-inner {
+  display: inline-block;
+  animation: review-word-rise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * var(--step, 0.02s));
+}
+.review-word-inner[data-still] { animation: none; }
+@keyframes review-word-rise {
+  from { transform: translate3d(0, 105%, 0); opacity: 0; }
+  40% { opacity: 1; }
+  to { transform: translate3d(0, 0, 0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .review-word-inner { animation: none; }
+}
