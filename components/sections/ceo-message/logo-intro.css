@@ -4,8 +4,9 @@
 
   0.12s  the mark rises in            (0.95s)
   0.35s  the hairline draws under it  (0.9s)
-  0.75s  one band of light crosses it (1.05s)
-  Hold ends at intro.holdMs (1.7s) measured on the mark's own clock.
+  0.75s  one band of light crosses it, slowly (1.8s, ends at 2.55s)
+  Hold ends at intro.holdMs (2.7s) measured on the mark's own clock, a beat
+  after the light has left the mark.
 */
 .ceo-intro-mark {
   animation: ceo-intro-rise 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
@@ -20,7 +21,7 @@
     rgba(124, 233, 255, 0) 70%
   );
   transform: translate3d(-60%, 0, 0);
-  animation: ceo-intro-sweep 1.05s cubic-bezier(0.45, 0, 0.2, 1) 0.75s both;
+  animation: ceo-intro-sweep 1.8s cubic-bezier(0.65, 0, 0.35, 1) 0.75s both;
 }
 .ceo-intro-rule {
   width: clamp(5rem, 14vw, 9rem);

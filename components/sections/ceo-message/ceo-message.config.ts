@@ -38,7 +38,7 @@ export const ceoMessage: CeoMessageContent = {
     logoAlt: "TechBuzz",
     logoWidth: 2167,
     logoHeight: 1004,
-    holdMs: 1700,
+    holdMs: 2700,
     reducedHoldMs: 900,
     prewarmMs: 380,
     exitMs: 700,

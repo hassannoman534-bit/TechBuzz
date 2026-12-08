@@ -1,0 +1,7 @@
+/* The painted letter canvas, height led, width from its own A4 ratio. */
+.paper-view > canvas {
+  display: block;
+  height: 100%;
+  width: auto;
+  margin: 0 auto;
+}
