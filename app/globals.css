@@ -43,12 +43,23 @@
 /* ═════════════════════════════════════════════════════════════════════════════
    2. ATMOSPHERE ENGINE
 ═════════════════════════════════════════════════════════════════════════════ */
-@property --atmo-a  { syntax: "<color>";      inherits: true; initial-value: transparent; }
-@property --atmo-b  { syntax: "<color>";      inherits: true; initial-value: transparent; }
-@property --atmo-ax { syntax: "<percentage>"; inherits: true; initial-value: 20%; }
-@property --atmo-ay { syntax: "<percentage>"; inherits: true; initial-value: -10%; }
-@property --atmo-bx { syntax: "<percentage>"; inherits: true; initial-value: 85%; }
-@property --atmo-by { syntax: "<percentage>"; inherits: true; initial-value: 55%; }
+/*
+  The atmosphere's six properties live on the .atmosphere layer itself, not on
+  :root, and do not inherit.
+
+  They used to be set and transitioned on :root with inherits: true. Every
+  frame of a scene change (1.6 to 2.2s, on every navigation and whenever the
+  controller switches scene during a scroll) then changed an inherited
+  variable at the top of the document, and Chrome restyled every element on
+  the page each frame: 943 elements, 40 times in the first two seconds of
+  opening /pricing. Only .atmosphere reads them, so only .atmosphere needs them.
+*/
+@property --atmo-a  { syntax: "<color>";      inherits: false; initial-value: transparent; }
+@property --atmo-b  { syntax: "<color>";      inherits: false; initial-value: transparent; }
+@property --atmo-ax { syntax: "<percentage>"; inherits: false; initial-value: 20%; }
+@property --atmo-ay { syntax: "<percentage>"; inherits: false; initial-value: -10%; }
+@property --atmo-bx { syntax: "<percentage>"; inherits: false; initial-value: 85%; }
+@property --atmo-by { syntax: "<percentage>"; inherits: false; initial-value: 55%; }
 
 @layer base {
   :root {
@@ -56,7 +67,10 @@
     /* Floating navbar clearance (top offset 16px + pill height ≈ 52px, rounded up with margin)
        so the Signature Reveal lockup never sits under the nav. */
     --nav-offset: 6.5rem;
-    /* default = hero scene */
+  }
+
+  /* default = hero scene */
+  .atmosphere {
     --atmo-a: rgb(123 97 255 / 0.22);
     --atmo-b: rgb(34 216 255 / 0.10);
     --atmo-ax: 20%; --atmo-ay: -10%;
@@ -70,12 +84,12 @@
       --atmo-by 2.2s var(--ease-atmo);
   }
 
-  :root[data-atmo="intro"]    { --atmo-a: rgb(123 97 255 / 0.08); --atmo-b: rgb(34 216 255 / 0.04); --atmo-ax: 10%; --atmo-ay: 20%; --atmo-bx: 90%; --atmo-by: 80%; }
-  :root[data-atmo="services"] { --atmo-a: rgb(34 216 255 / 0.14); --atmo-b: rgb(123 97 255 / 0.08); --atmo-ax: 82%; --atmo-ay: 15%; --atmo-bx: 12%; --atmo-by: 85%; }
-  :root[data-atmo="work"]     { --atmo-a: rgb(123 97 255 / 0.05); --atmo-b: rgb(34 216 255 / 0.03); --atmo-ax: 50%; --atmo-ay: 0%;  --atmo-bx: 50%; --atmo-by: 100%; }
-  :root[data-atmo="pricing"]  { --atmo-a: rgb(123 97 255 / 0.16); --atmo-b: rgb(34 216 255 / 0.06); --atmo-ax: 50%; --atmo-ay: 40%; --atmo-bx: 50%; --atmo-by: 100%; }
-  :root[data-atmo="quiet"]    { --atmo-a: rgb(123 97 255 / 0.04); --atmo-b: rgb(34 216 255 / 0.02); --atmo-ax: 20%; --atmo-ay: 30%; --atmo-bx: 80%; --atmo-by: 70%; }
-  :root[data-atmo="cta"]      { --atmo-a: rgb(123 97 255 / 0.26); --atmo-b: rgb(34 216 255 / 0.18); --atmo-ax: 30%; --atmo-ay: 75%; --atmo-bx: 75%; --atmo-by: 65%; }
+  :root[data-atmo="intro"] .atmosphere { --atmo-a: rgb(123 97 255 / 0.08); --atmo-b: rgb(34 216 255 / 0.04); --atmo-ax: 10%; --atmo-ay: 20%; --atmo-bx: 90%; --atmo-by: 80%; }
+  :root[data-atmo="services"] .atmosphere { --atmo-a: rgb(34 216 255 / 0.14); --atmo-b: rgb(123 97 255 / 0.08); --atmo-ax: 82%; --atmo-ay: 15%; --atmo-bx: 12%; --atmo-by: 85%; }
+  :root[data-atmo="work"] .atmosphere { --atmo-a: rgb(123 97 255 / 0.05); --atmo-b: rgb(34 216 255 / 0.03); --atmo-ax: 50%; --atmo-ay: 0%;  --atmo-bx: 50%; --atmo-by: 100%; }
+  :root[data-atmo="pricing"] .atmosphere { --atmo-a: rgb(123 97 255 / 0.16); --atmo-b: rgb(34 216 255 / 0.06); --atmo-ax: 50%; --atmo-ay: 40%; --atmo-bx: 50%; --atmo-by: 100%; }
+  :root[data-atmo="quiet"] .atmosphere { --atmo-a: rgb(123 97 255 / 0.04); --atmo-b: rgb(34 216 255 / 0.02); --atmo-ax: 20%; --atmo-ay: 30%; --atmo-bx: 80%; --atmo-by: 70%; }
+  :root[data-atmo="cta"] .atmosphere { --atmo-a: rgb(123 97 255 / 0.26); --atmo-b: rgb(34 216 255 / 0.18); --atmo-ax: 30%; --atmo-ay: 75%; --atmo-bx: 75%; --atmo-by: 65%; }
 
   html { background-color: var(--color-void); color: var(--color-ink); }
   ::selection { background: color-mix(in oklch, var(--color-nebula) 45%, transparent); color: #fff; }

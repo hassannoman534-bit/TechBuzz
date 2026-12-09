@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useReducer, useRef, useState } from "react";
 import { AnimatePresence, motion, useInView } from "framer-motion";
 import { cn } from "@/lib/utils";
+import { GlowingText } from "@/components/ui/glowing-text";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { CheckoutDrawer } from "./checkout-drawer";
 import { EnquiryPanel, type EnquiryForm, type SubmitStatus } from "./enquiry-panel";
@@ -120,9 +121,16 @@ export function PricingConfigurator({ content = pricingContent, className }: Pri
           >
             <div className="shrink-0">
               <p className="font-footer-text text-[0.7rem] uppercase tracking-[0.22em] text-white/45">{pricingCopy.eyebrow}</p>
-              <h1 id="pricing-title" className="m-0 mt-2">
-                <span className="block whitespace-nowrap font-footer-display text-[clamp(1.9rem,3.4vw,3rem)] font-medium leading-none tracking-[-0.045em] text-white">{pricingCopy.title}</span>
-              </h1>
+              <GlowingText
+                as="h1"
+                id="pricing-title"
+                trigger="mount"
+                delay={0.2}
+                lines={[pricingCopy.title]}
+                leading={1}
+                color="#ffffff"
+                className="m-0 mt-2 whitespace-nowrap text-[clamp(1.9rem,3.4vw,3rem)]"
+              />
             </div>
             <div className="flex flex-col gap-2 md:max-w-[27rem] md:items-end md:text-right">
               <p className="text-[0.85rem] leading-relaxed text-white/55">{pricingCopy.sub.replace("{t1}", String(t1)).replace("{t2}", String(t2))}</p>

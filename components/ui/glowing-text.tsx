@@ -18,6 +18,8 @@ export type GlowingTextProps = {
   lines: string[];
   /** The element to render. Defaults to h2. */
   as?: ElementType;
+  /** For aria-labelledby on a section the heading names. */
+  id?: string;
   className?: string;
   /** Play as soon as it mounts (a page's own heading) or when it scrolls into view. */
   trigger?: "mount" | "view";
@@ -66,6 +68,7 @@ function withAlpha(color: string, alpha: number): string {
 export function GlowingText({
   lines,
   as,
+  id,
   className,
   trigger = "view",
   delay = 0.05,
@@ -114,6 +117,7 @@ export function GlowingText({
       <style>{CSS}</style>
       <Tag
         ref={ref}
+        id={id}
         data-gt-play={play ? "on" : "off"}
         className={cn("font-footer-display font-medium tracking-[-0.045em]", className)}
         style={
