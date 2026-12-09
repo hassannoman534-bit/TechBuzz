@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactN
 import { motion, useMotionValue, useScroll, useSpring, useVelocity } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { WorkStack } from "./work-stack";
 import { workList, type WorkListContent, type WorkListItem } from "./work-list.config";
@@ -234,14 +235,10 @@ export function WorkList({ content = workList, className, hideHeading = false }:
 
       {content.more && (
         <div className="mt-[clamp(3rem,7vh,5rem)] flex justify-center">
-          <Link
-            href={content.more.href}
-            className="group relative inline-flex items-center gap-1.5 overflow-hidden rounded-full px-9 py-4 text-[0.95rem] text-white ring-1 ring-white/20 outline-none transition-colors duration-500 hover:text-white focus-visible:ring-white/60 [isolation:isolate]"
-          >
-            <span aria-hidden className="absolute inset-x-[-10%] top-full -z-10 aspect-square rounded-[45%] bg-[linear-gradient(140deg,#7b61ff,#5b7cff)] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-[60%] group-focus-visible:-translate-y-[60%]" />
+          <LiquidButton href={content.more.href} variant="secondary" size="lg" glowColor="violet">
             {content.more.label}
-            <sup aria-hidden className="text-[0.65rem]">{content.items.length}</sup>
-          </Link>
+            <sup aria-hidden className="ml-1 text-[0.65rem]">{content.items.length}</sup>
+          </LiquidButton>
         </div>
       )}
     </section>

@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 
 type FormSuccessProps = { heading: string; body: string; again: string; onAgain: () => void };
@@ -35,17 +36,11 @@ export function FormSuccess({ heading, body, again, onAgain }: FormSuccessProps)
         </h3>
         <p className="mt-2 max-w-[36ch] text-[1.05rem] leading-[1.5] text-white/75">{body}</p>
       </motion.div>
-      <motion.button
-        type="button"
-        onClick={onAgain}
-        initial={reduce ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.8, delay: 1 }}
-        whileTap={{ scale: 0.97 }}
-        className="rounded-full px-6 py-3 text-[0.95rem] text-white ring-1 ring-white/20 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7ce9ff]"
-      >
-        {again}
-      </motion.button>
+      <motion.div initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 1 }}>
+        <LiquidButton variant="outline" size="md" onClick={onAgain}>
+          {again}
+        </LiquidButton>
+      </motion.div>
     </div>
   );
 }

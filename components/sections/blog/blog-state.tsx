@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { CloudOff, SearchX } from "lucide-react";
 import { BLOG_COPY } from "./blog.config";
 
@@ -51,12 +51,9 @@ export function BlogState({ kind, reason }: BlogStateProps) {
           </p>
 
           {!offline ? (
-            <Link
-              href="/blog"
-              className="font-footer-text mt-2 rounded-full border border-white/15 bg-white/[0.05] px-5 py-2 text-[0.82rem] text-white transition-colors duration-300 hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7b61ff]/50"
-            >
+            <LiquidButton href="/blog" variant="secondary" size="sm" className="mt-2">
               {BLOG_COPY.backToBlog}
-            </Link>
+            </LiquidButton>
           ) : null}
 
           {showReason ? (

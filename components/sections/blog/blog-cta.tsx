@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { motion } from "framer-motion";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { BLOG_COPY, BLOG_MOTION } from "./blog.config";
@@ -30,13 +30,9 @@ export function BlogCta() {
         <p className="font-footer-text max-w-[46ch] text-[0.95rem] leading-relaxed text-white/60">
           {BLOG_COPY.ctaSub}
         </p>
-        <Link
-          href={BLOG_COPY.ctaHref}
-          className="font-footer-text mt-1 inline-flex w-fit items-center rounded-full border border-white/20 bg-white/[0.06] px-6 py-3 text-white outline-none transition-colors duration-300 hover:border-[#7b61ff] hover:bg-[#7b61ff]/15 focus-visible:ring-2 focus-visible:ring-[#7b61ff]/50"
-          style={{ fontSize: "0.88rem" }}
-        >
+        <LiquidButton href={BLOG_COPY.ctaHref} variant="primary" size="md" glowColor="violet" className="mt-1 w-fit">
           {BLOG_COPY.ctaAction}
-        </Link>
+        </LiquidButton>
       </div>
     </motion.aside>
   );

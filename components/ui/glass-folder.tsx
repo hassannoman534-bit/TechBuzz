@@ -772,6 +772,11 @@ export default function GlassFolder({
           >
             <div className="gf-tint" aria-hidden="true" />
             <div className="gf-spec" aria-hidden="true" />
+            {/* A band of light across the glass: once as it lands, again on hover. */}
+            <div className="gf-glint" aria-hidden="true">
+              <span className="gf-glint-in" />
+              <span className="gf-glint-hover" />
+            </div>
             <svg className="gf-rim gf-front-rim" viewBox={"0 0 " + W + " " + FRONT_H} aria-hidden="true">
               <defs>
                 <linearGradient id={"gf-rim-" + uid} x1="0" y1="0" x2="0" y2="1">
@@ -1188,7 +1193,8 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
     linear-gradient(180deg, rgba(255, 255, 255, .16) 0%, rgba(255, 255, 255, .5) 42%, rgba(252, 252, 252, .93) 100%);
 }
 .gf-root[data-tone="dark"] .gf-tint {
-  background: linear-gradient(180deg, rgba(14, 16, 38, .2) 0%, rgba(10, 12, 30, .62) 46%, rgba(5, 7, 18, .94) 100%);
+  /* Lighter at the top than it was (.2 / .62 / .94), so the art glows through the glass instead of sinking under it. */
+  background: linear-gradient(180deg, rgba(14, 16, 38, .08) 0%, rgba(10, 12, 30, .46) 46%, rgba(5, 7, 18, .9) 100%);
 }
 .gf-spec {
   position: absolute;
@@ -1199,10 +1205,41 @@ canvas.gf-sheet-art[data-ready] { opacity: 1; filter: none; }
   transition: background-position .6s var(--gf-ease);
   pointer-events: none;
 }
-.gf-root[data-tone="dark"] .gf-spec { mix-blend-mode: screen; opacity: .16; }
+.gf-root[data-tone="dark"] .gf-spec { mix-blend-mode: screen; opacity: .34; }
+
+/* ---- the glint -------------------------------------------------------------
+   A diagonal band of light that crosses the glass once as the folder lands
+   (a beat after its art), and again each time the pointer comes onto it.
+   Two layers, so leaving a folder never replays the entrance. Transform only.
+*/
+.gf-glint { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.gf-glint > span {
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 46%;
+  background: linear-gradient(100deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, .05) 28%,
+    rgba(255, 255, 255, .34) 47%,
+    rgba(201, 194, 255, .26) 55%,
+    rgba(124, 233, 255, .08) 66%,
+    rgba(255, 255, 255, 0) 80%);
+  mix-blend-mode: screen;
+  transform: translate3d(-130%, 0, 0) skewX(-16deg);
+  will-change: transform;
+}
+.gf-root[data-entered] .gf-glint-in { animation: gf-glint 1.7s cubic-bezier(.65, 0, .35, 1) .55s both; }
+@media (hover: hover) and (pointer: fine) {
+  .gf-root:hover .gf-glint-hover { animation: gf-glint-hover 1.15s cubic-bezier(.65, 0, .35, 1) both; }
+}
+@keyframes gf-glint { from { transform: translate3d(-130%, 0, 0) skewX(-16deg); } to { transform: translate3d(330%, 0, 0) skewX(-16deg); } }
+@keyframes gf-glint-hover { from { transform: translate3d(-130%, 0, 0) skewX(-16deg); } to { transform: translate3d(330%, 0, 0) skewX(-16deg); } }
 .gf-front-rim { width: 340px; height: 198px; }
 .gf-front-rim path { stroke-width: 2.4; transition: stroke-width .3s var(--gf-ease); }
-.gf-root[data-tone="dark"] .gf-front-rim { opacity: .55; }
+.gf-root[data-tone="dark"] .gf-front-rim { opacity: .8; transition: opacity .5s var(--gf-ease); }
+.gf-root[data-tone="dark"]:hover .gf-front-rim, .gf-root[data-tone="dark"]:focus-within .gf-front-rim { opacity: 1; }
 
 .gf-hit {
   all: unset;

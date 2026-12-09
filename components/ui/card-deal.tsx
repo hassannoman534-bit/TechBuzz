@@ -79,6 +79,11 @@ type CardDealProps = {
   className?: string;
   /** Accessible name for the list of cards. */
   label?: string;
+  /**
+   * The page colour below the section. The pinned panel's foot fades to it,
+   * over the light, so the glow never ends on the panel's straight bottom edge.
+   */
+  fadeTo?: string;
 };
 
 const SEG = 12;
@@ -175,6 +180,7 @@ export function CardDeal({
   reduce = false,
   className = "",
   label,
+  fadeTo = "#030712",
 }: CardDealProps): React.ReactElement {
   const sectionRef = useRef<HTMLElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
@@ -370,7 +376,10 @@ export function CardDeal({
       glow.x += (glow.tx - glow.x) * kk;
       glow.y += (glow.ty - glow.y) * kk;
       if (light) {
-        light.style.opacity = landed.toFixed(3);
+        // Eases out as the section lets go of the screen, so nothing bright is
+        // left at the panel's edge when the page below scrolls in.
+        const release = 1 - smooth(clamp((P - 0.9) / 0.1));
+        light.style.opacity = (landed * release).toFixed(3);
         light.style.transform = `translate3d(${glow.x.toFixed(1)}px, ${glow.y.toFixed(1)}px, 0)`;
       }
 
@@ -466,6 +475,17 @@ export function CardDeal({
             opacity: 0,
             background: `radial-gradient(closest-side, color-mix(in srgb, ${tint} 90%, white) 0%, color-mix(in srgb, ${tint} 45%, transparent) 54%, transparent 100%)`,
           }}
+        />
+        {/*
+          The foot. The panel is sticky with overflow hidden, so whatever glows
+          near its bottom was cut by a straight line where the page below
+          begins. This fades the light and the layers under it to the page
+          colour first. Under the cards, so they are untouched.
+        */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[30svh]"
+          style={{ background: `linear-gradient(180deg, transparent 0%, color-mix(in srgb, ${fadeTo} 55%, transparent) 45%, ${fadeTo} 100%)` }}
         />
         <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 h-0 w-0 [transform-style:preserve-3d]">
           {cards.map((card, i) => (

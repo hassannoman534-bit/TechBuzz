@@ -160,7 +160,7 @@ export function PricingConfigurator({ content = pricingContent, className }: Pri
         }
       />
 
-      <SelectionBar cart={cart} visible={inView && service === null && !checkout} emptyLabel={pricingCopy.empty} reviewLabel={pricingCopy.review} onReview={() => setCheckout(true)} />
+      <SelectionBar cart={cart} visible={inView && service === null && !checkout && cart.items.length > 0} emptyLabel={pricingCopy.empty} reviewLabel={pricingCopy.review} onReview={() => setCheckout(true)} />
 
       <ServiceDialog content={content} state={state} cart={cart} dispatch={dispatch} service={service} onClose={closeService} onReview={review} />
 

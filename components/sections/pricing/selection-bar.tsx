@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { AnimatedNumber } from "./animated-number";
 import { money, type CartSummary } from "./pricing-logic";
 
@@ -46,18 +47,16 @@ export function SelectionBar({ cart, visible, emptyLabel, reviewLabel, onReview 
             ) : (
               <span className="min-w-0 flex-1 truncate text-[0.85rem] text-white/55">{emptyLabel}</span>
             )}
-            <button
-              type="button"
+            <LiquidButton
+              variant="glow"
+              size="sm"
               onClick={onReview}
               disabled={!has}
-              className={cn(
-                "group inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2.5 text-[0.82rem] font-semibold outline-none transition-[transform,opacity] duration-300 focus-visible:ring-2 focus-visible:ring-white/60",
-                has ? "bg-[linear-gradient(120deg,#7b61ff,#5b7cff_55%,#22a8ff)] text-white hover:scale-[1.03]" : "bg-white/[0.06] text-white/40",
-              )}
+              className="shrink-0"
+              trailingIcon={<ArrowRight className="size-3.5" aria-hidden />}
             >
               {reviewLabel}
-              <ArrowRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5" />
-            </button>
+            </LiquidButton>
           </div>
         </motion.div>
       )}

@@ -113,14 +113,8 @@ export function PlanDeal({ content = planDeal, targetId = "pricing" }: PlanDealP
                 opacity: "calc(0.1 + var(--form) * 0.9)",
                 transform: "translate3d(0, calc((1 - var(--form)) * 18svh), 0)",
                 background:
-                  "radial-gradient(55% 62% at 50% 100%, rgba(201,194,255,0.55) 0%, rgba(123,97,255,0.38) 22%, rgba(91,124,255,0.18) 44%, rgba(11,16,48,0.35) 66%, rgba(3,7,18,0) 92%)",
+                  "radial-gradient(55% 58% at 50% 82%, rgba(201,194,255,0.55) 0%, rgba(123,97,255,0.38) 22%, rgba(91,124,255,0.18) 44%, rgba(11,16,48,0.35) 66%, rgba(3,7,18,0) 92%)",
               }}
-            />
-            {/* The foot fades back to the page, so the footer follows without a seam. */}
-            <div
-              aria-hidden
-              className="absolute inset-x-0 bottom-0 h-[22svh]"
-              style={{ background: "linear-gradient(180deg, rgba(3,7,18,0), #030712 92%)" }}
             />
           </>
         }

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, ArrowUpRight, X } from "lucide-react";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { MarketCard } from "@/components/ui/market-card";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
@@ -167,9 +167,9 @@ function DetailBody({ result: r, index, total, closeRef, onClose, onStep }: Body
           </dl>
 
           {r.caseStudy && (
-            <Link href={r.caseStudy} className={cn(NAV_GLASS, "mt-5 inline-flex w-fit items-center gap-2 rounded-full px-4 py-2.5 font-footer-text text-[0.85rem] text-white transition-transform duration-200 hover:-translate-y-0.5")}>
-              Read the case study <ArrowUpRight size={15} />
-            </Link>
+            <LiquidButton href={r.caseStudy} variant="secondary" size="sm" className="mt-5 w-fit" trailingIcon={<ArrowUpRight size={15} aria-hidden />}>
+              Read the case study
+            </LiquidButton>
           )}
         </div>
       </div>

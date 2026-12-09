@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LiquidButton } from "@/components/ui/liquid-button";
 import { AnimatedNumber } from "./animated-number";
 import { money, type CartSummary, type PricingAction } from "./pricing-logic";
 
@@ -122,13 +123,9 @@ export function EnquiryPanel({ cart, form, onForm, status, sent, onSubmit, onNew
                 </dd>
               </div>
             </dl>
-            <button
-              type="button"
-              onClick={onNew}
-              className="mt-4 w-full rounded-full px-6 py-3 text-[0.92rem] font-medium text-white ring-1 ring-white/20 transition-colors hover:bg-white/5"
-            >
-              New Enquiry
-            </button>
+            <LiquidButton variant="outline" size="md" fullWidth onClick={onNew} className="mt-4">
+              New enquiry
+            </LiquidButton>
           </motion.div>
         ) : (
           <motion.form key="form" onSubmit={submit} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
@@ -210,16 +207,18 @@ export function EnquiryPanel({ cart, form, onForm, status, sent, onSubmit, onNew
 
             {/* stays visible at the bottom while the details column scrolls */}
             <div className="sticky bottom-0 z-10 -mx-1 bg-[linear-gradient(to_bottom,transparent,#080b17_40%)] px-1 pb-0.5 pt-3">
-            <button
+            <LiquidButton
               type="submit"
+              variant="glow"
+              size="md"
+              fullWidth
               disabled={status === "sending"}
-              className="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-full bg-[linear-gradient(120deg,#7b61ff,#5b7cff_55%,#22a8ff)] px-6 py-3 text-[0.9rem] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3),0_18px_40px_-16px_rgb(123_97_255/0.9)] outline-none transition-transform duration-300 hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-70 [isolation:isolate]"
+              aria-busy={status === "sending"}
+              leadingIcon={status === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : undefined}
+              trailingIcon={status === "sending" ? undefined : <ArrowRight className="size-4" aria-hidden />}
             >
-              <span aria-hidden className="absolute inset-x-[-10%] top-full -z-10 aspect-square rounded-[45%] bg-[#4b3fd8] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-[70%]" />
-              {status === "sending" ? <Loader2 className="size-4 animate-spin" /> : null}
-              {status === "sending" ? "Sending..." : "Send Enquiry"}
-              {status !== "sending" && <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />}
-            </button>
+              {status === "sending" ? "Sending" : "Send enquiry"}
+            </LiquidButton>
             </div>
           </motion.form>
         )}
