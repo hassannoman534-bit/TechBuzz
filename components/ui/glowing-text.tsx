@@ -12,6 +12,7 @@
 
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ElementType } from "react";
 import { cn } from "@/lib/utils";
+import { useOpticalCentre } from "@/lib/use-optical-centre";
 
 export type GlowingTextProps = {
   /** One string per line. Lines run one after another. */
@@ -39,6 +40,26 @@ export type GlowingTextProps = {
   glow?: string;
   /** Line height. Inline, because the global heading rule beats a Tailwind leading class. */
   leading?: number;
+  /**
+   * Lines, by index, set in the accent face (Instrument Serif italic) instead
+   * of Outfit. The site's lockup is a plain bold line over an accent line, so
+   * a two line heading usually passes [1].
+   */
+  accentLines?: number[];
+  /** Resting colour of the accent lines. Lilac, so the serif reads as light rather than as a second white. */
+  accentColor?: string;
+  /**
+   * An ampersand inside an Outfit line is set in the accent face. The serif
+   * italic ampersand is the one glyph that ties the two faces together in a
+   * single line, which is why editorial lockups reach for it.
+   */
+  accentAmpersand?: boolean;
+  /**
+   * For centred headings: hang a trailing full stop and centre each line on
+   * its ink rather than its box (lib/use-optical-centre). Leave off for a left
+   * aligned heading, where both would move it off its edge.
+   */
+  centred?: boolean;
 };
 
 type CharStyle = CSSProperties & { "--c-delay": string };
@@ -79,10 +100,15 @@ export function GlowingText({
   color = "#e7eaf3",
   glow = "#ffffff",
   leading = 0.98,
+  accentLines,
+  accentColor = "#c9c2ff",
+  accentAmpersand = true,
+  centred = false,
 }: GlowingTextProps) {
   const Tag = (as ?? "h2") as ElementType;
   const ref = useRef<HTMLElement>(null);
   const [play, setPlay] = useState(trigger === "mount");
+  useOpticalCentre(ref, centred);
 
   useEffect(() => {
     if (trigger === "mount") return;
@@ -132,31 +158,58 @@ export function GlowingText({
         }
       >
         <span className="sr-only">{lines.join(" ")}</span>
-        {timed.map(({ line, start }, l) => (
-          <span key={`${line}-${l}`} aria-hidden className="block">
-            {line.split(" ").map((word, w, words) => {
-              // Characters are numbered across the whole line, so the flare runs left to right
-              // through the words rather than restarting inside each one.
-              const before = words.slice(0, w).reduce((n, x) => n + Array.from(x).length + 1, 0);
-              return (
-                <span key={`${word}-${w}`}>
-                  <span className="gt-word">
-                    {Array.from(word).map((ch, i) => (
-                      <span
-                        key={`${ch}-${i}`}
-                        className="gt-char"
-                        style={{ "--c-delay": `${(start + (before + i) * stagger).toFixed(3)}s` } as CharStyle}
-                      >
-                        {ch}
-                      </span>
-                    ))}
+        {timed.map(({ line, start }, l) => {
+          const accent = accentLines?.includes(l) ?? false;
+          const words = line.split(" ");
+          const hang = centred && line.endsWith(".");
+          return (
+            <span
+              key={`${line}-${l}`}
+              aria-hidden
+              data-optical-line={centred ? "" : undefined}
+              data-hang={hang ? "" : undefined}
+              className={cn(
+                "block",
+                accent && "font-accent",
+                // A centred line ending in a full stop is pushed left by half its
+                // advance; this balances it so the words sit on the axis.
+                hang && (accent ? "hang-stop-accent" : "hang-stop"),
+              )}
+              style={accent ? ({ "--gt-ink": accentColor, color: accentColor } as CSSProperties) : undefined}
+            >
+              {words.map((word, w) => {
+                // Characters are numbered across the whole line, so the flare runs left to right
+                // through the words rather than restarting inside each one.
+                const before = words.slice(0, w).reduce((n, x) => n + Array.from(x).length + 1, 0);
+                const chars = Array.from(word);
+                return (
+                  <span key={`${word}-${w}`}>
+                    <span className="gt-word">
+                      {chars.map((ch, i) => {
+                        const amp = !accent && accentAmpersand && ch === "&";
+                        return (
+                          <span
+                            key={`${ch}-${i}`}
+                            className={cn("gt-char", amp && "font-accent")}
+                            style={
+                              {
+                                "--c-delay": `${(start + (before + i) * stagger).toFixed(3)}s`,
+                                ...(amp ? { "--gt-ink": accentColor } : null),
+                              } as CharStyle
+                            }
+                          >
+                            {ch}
+                          </span>
+                        );
+                      })}
+                    </span>
+                    {w < words.length - 1 && " "}
                   </span>
-                  {w < words.length - 1 && " "}
-                </span>
-              );
-            })}
-          </span>
-        ))}
+                );
+              })}
+            </span>
+          );
+        })}
       </Tag>
     </>
   );

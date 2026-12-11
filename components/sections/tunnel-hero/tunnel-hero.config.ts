@@ -8,19 +8,29 @@ export type TunnelCard = {
 };
 
 export type TunnelHeroContent = {
-  eyebrow: string;
+  /** Optional line above the headline. Left out: see the note on the content below. */
+  eyebrow?: string;
   /** Headline, one string per line (2 lines like the reference) */
   lines: string[];
-  sub: string;
+  /** Lines, by index, set in the accent face. Defaults to the last line. */
+  accentLines?: number[];
+  /** Optional paragraph under the headline. */
+  sub?: string;
   /** Small cue at the bottom */
   cue: string;
   cards: TunnelCard[];
 };
 
+/*
+  The headline stands alone. The bracketed eyebrow and the paragraph under it
+  were removed in Dec 2026: a tracked all caps triplet in brackets and a
+  three part list of services followed by a place and a year are the two most
+  recognisable patterns of a generated hero, and neither said anything the
+  page does not say better a scroll later. What TechBuzz does is carried by
+  the metadata for search and by the sections that follow for people.
+*/
 export const tunnelHeroContent: TunnelHeroContent = {
-  eyebrow: "( Brand · Build · Growth )",
   lines: ["Brands & experiences", "worth remembering."],
-  sub: "Strategy, design, engineering and growth marketing for restaurants, retail and technology brands. Lahore to worldwide, since 2019.",
   cue: "Scroll to explore",
   // 14 cards fly through the corridor. Replace with real work images (portrait or square crops look best).
   cards: [

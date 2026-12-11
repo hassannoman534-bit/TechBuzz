@@ -69,13 +69,28 @@ export function CeoFigure({ play, stacked }: CeoFigureProps): React.ReactElement
   const hoverTransition = { duration: FIGURE.hoverDurationS, ease: EASE };
 
   const heightVh = stacked ? FIGURE.heightVhMobile : FIGURE.heightVh;
-  const rightPct = stacked ? FIGURE.rightPctMobile : FIGURE.rightPct;
 
+  /*
+    Placement and motion are on two elements. The figure's entrance animates
+    x, and framer owns the transform of whatever it animates, so centring by
+    translate on that same element would be overwritten on the first frame.
+    The outer box only places: centred on the axis while stacked, where the
+    word above is centred too, and held off the right edge once the scene is
+    side by side. It used to be pinned to the right edge at every width, which
+    left him visibly right of centre under a centred word on every phone.
+  */
   return (
+    <div
+      className={
+        stacked
+          ? "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center"
+          : "pointer-events-none absolute bottom-0 z-20"
+      }
+      style={stacked ? undefined : { right: `${FIGURE.rightPct}%` }}
+    >
     <motion.div
-      className="pointer-events-auto absolute bottom-0 z-20"
+      className="pointer-events-auto relative"
       style={{
-        right: `${rightPct}%`,
         // Height drives it: a standing person is read by height. Width comes
         // from the asset's own ratio so the box matches the artwork exactly,
         // which is what lets the silhouette mask line up without a fudge.
@@ -168,5 +183,6 @@ export function CeoFigure({ play, stacked }: CeoFigureProps): React.ReactElement
         </span>
       </motion.div>
     </motion.div>
+    </div>
   );
 }

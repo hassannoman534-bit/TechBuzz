@@ -6,7 +6,7 @@ import CustomCursor from "@/components/ui/CustomCursor";
 import Navbar from "@/components/Navbar";
 import { HideOnScroll } from "@/components/ui/hide-on-scroll";
 import { AtmosphereController } from "@/components/atmosphere/atmosphere-controller";
-import { pretendard, newsreader, caveat, lexendGiga, outfit, interTight, montserrat } from "./fonts";
+import { pretendard, newsreader, caveat, lexendGiga, outfit, interTight, montserrat, instrumentSerif } from "./fonts";
 
 /**
  * Self-hosted via @fontsource's variable woff2 files, through next/font/local
@@ -34,12 +34,6 @@ const urbanist = localFont({
   variable: "--font-urbanist",
 });
 
-const syne = localFont({
-  src: "../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2",
-  weight: "400 800",
-  variable: "--font-syne",
-});
-
 const inter = localFont({
   src: "../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
   weight: "100 900",
@@ -65,7 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${urbanist.variable} ${syne.variable} ${inter.variable} ${pretendard.variable} ${newsreader.variable} ${caveat.variable} ${lexendGiga.variable} ${outfit.variable} ${interTight.variable} ${montserrat.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${urbanist.variable} ${inter.variable} ${pretendard.variable} ${newsreader.variable} ${caveat.variable} ${lexendGiga.variable} ${outfit.variable} ${interTight.variable} ${montserrat.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="bg-void text-ink antialiased" suppressHydrationWarning>
         <div aria-hidden className="atmosphere" />

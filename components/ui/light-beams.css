@@ -1,0 +1,103 @@
+/* Light beams: soft diagonal shafts of light drifting up behind a section.
+   Native rebuild of the 21st.dev BeamsBackground. See light-beams.tsx for
+   what changed from the source and why. Every rule is .lb- prefixed. */
+
+.lb {
+  position: absolute;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  /* Not hidden: hidden would make this the sticky stage's scroll container
+     and the stage would never stick. clip contains it without that. */
+  overflow: clip;
+}
+
+/* One viewport tall at most, pinned while its section scrolls past. The GPU
+   only ever holds a viewport's worth of beams however long the section is. */
+.lb-stage {
+  position: sticky;
+  top: 0;
+  height: min(100svh, 100%);
+  overflow: hidden;
+  contain: layout paint;
+}
+
+.lb-beam {
+  position: absolute;
+  top: 50%;
+  left: var(--x);
+  width: var(--w);
+  height: 130svh;
+  margin-top: -65svh;
+  margin-left: calc(var(--w) / -2);
+  /* The source blurred a hard rectangle twice (35px on the context, 15px on
+     the canvas) every frame. A closest-side ellipse is that blur, painted
+     once: it falls off across the shaft and along it with no filter at all.
+     The strength is folded into the alpha rather than set as opacity on a
+     parent, which would force one more full viewport surface per frame. */
+  /* Core weighted. An even falloff across a wide shaft read as haze: twelve
+     of them overlapped into soft blotches with no direction. A bright core
+     that drops fast keeps each shaft a line of light you can follow. */
+  background: radial-gradient(
+    closest-side,
+    rgb(var(--c) / calc(var(--peak) * var(--lb-k))) 0%,
+    rgb(var(--c) / calc(var(--peak) * var(--lb-k) * 0.72)) 18%,
+    rgb(var(--c) / calc(var(--peak) * var(--lb-k) * 0.3)) 48%,
+    rgb(var(--c) / calc(var(--peak) * var(--lb-k) * 0.08)) 76%,
+    rgb(var(--c) / 0) 100%
+  );
+  /* translate is applied after rotate in the transform chain, so the shaft
+     keeps its lean and travels straight up the screen, as in the source. */
+  rotate: var(--a);
+  translate: 0 84%;
+  will-change: translate, opacity;
+  /* Stepped at 24 updates a second, film rate, not the display's 60.
+     A shaft rises about 43px a second, so a step is under 2px across an edge
+     that ramps over 50px or more: there is nothing to see between steps. But
+     between steps nothing changes, so the compositor has nothing to redraw,
+     and the page around it keeps every frame. Measured idle on /careers in
+     the sandbox at 1920x1080: 19% slow frames at 60 updates, 1% stepped,
+     against 0% with no beams at all. Step counts are per beam (--rs, --ps)
+     so every beam steps at the same rate whatever its duration. */
+  animation:
+    lb-rise var(--d) steps(var(--rs), end) var(--delay) infinite,
+    lb-pulse var(--pd) steps(var(--ps), end) var(--delay) infinite alternate;
+}
+
+/* Page coloured fades top and bottom, so the beams begin and end soft at the
+   section's edges rather than on a straight line. The sticky panel on
+   /pricing taught that one. */
+.lb-fade {
+  position: absolute;
+  inset-inline: 0;
+  height: 22%;
+  z-index: 1;
+}
+.lb-fade-top    { top: 0;    background: linear-gradient(to bottom, var(--lb-fade), transparent); }
+.lb-fade-bottom { bottom: 0; background: linear-gradient(to top,    var(--lb-fade), transparent); }
+
+/* Off screen: nothing runs. Set by one IntersectionObserver on .lb. */
+.lb[data-lb-idle] .lb-beam { animation-play-state: paused; }
+
+/* Phones keep the first four: the stage is narrower and the shafts are
+   wide relative to it. */
+@media (max-width: 767px) {
+  .lb-beam:nth-child(n + 5) { display: none; }
+}
+
+/* 84% of a 130svh shaft is 109svh: the centre starts 1.09 screens below the
+   middle and ends the same above it. With the lean, that is just past the
+   bottom edge at the start and just past the top at the end. */
+@keyframes lb-rise {
+  from { translate: 0 84%; }
+  to   { translate: 0 -84%; }
+}
+@keyframes lb-pulse {
+  from { opacity: 1; }
+  to   { opacity: 0.6; }
+}
+
+/* A still field, beams parked across the stage instead of mid-flight. */
+@media (prefers-reduced-motion: reduce) {
+  .lb-beam { animation: none; translate: 0 var(--rest); }
+}

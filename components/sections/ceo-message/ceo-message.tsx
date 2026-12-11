@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
 import { LiquidText } from "@/components/ui/liquid-text";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
+import { useOpticalCentre } from "@/lib/use-optical-centre";
 import { BeliefLetter } from "./belief-letter";
 import { ceoMessage, EASE, LIQUID } from "./ceo-message.config";
 import { CeoFigure } from "./ceo-figure";
@@ -50,10 +51,18 @@ const { heading } = ceoMessage;
  *
  * The visible headline is a canvas, so the real <h1> is screen reader only. A
  * page whose only heading is an image is invisible to search.
+ *
+ * Below lg (1024px) the liquid word is not used. On phones it froze into a
+ * still with a stray bead over the last letter, so stacked layouts set the
+ * word in plain type instead: Outfit for "Belief", Instrument Serif italic for
+ * the line under it. The LiquidText canvas is not even mounted there, so a
+ * phone holds one WebGL context fewer. From lg up the hero is unchanged.
  */
 export function CeoMessage(): React.ReactElement {
   const reduce = useReducedMotionSafe();
   const heroRef = useRef<HTMLElement>(null);
+  const mobileLockupRef = useRef<HTMLDivElement>(null);
+  useOpticalCentre(mobileLockupRef);
   const [introDone, setIntroDone] = useState(false);
   /*
     Set a beat before introDone, while the intro plate is still opaque.
@@ -139,10 +148,6 @@ export function CeoMessage(): React.ReactElement {
   const wordScale = useTransform(scrollYProgress, [0, 1], [1, PARALLAX.word.scale]);
   const figY = useTransform(scrollYProgress, [0, 1], ["0%", pct(PARALLAX.figure.y)]);
   const figScale = useTransform(scrollYProgress, [0, 1], [1, PARALLAX.figure.scale]);
-  const kickerY = useTransform(scrollYProgress, [0, 1], ["0%", pct(PARALLAX.kicker.y)]);
-  // Gone well before it can reach the navbar pill. An earlier draft held it at
-  // part opacity long enough for the line to sit across the pill.
-  const kickerOpacity = useTransform(scrollYProgress, [0, PARALLAX.kicker.fadeBy], [1, 0]);
 
   const fade = (delay: number) => ({
     initial: { opacity: 0, y: 14 },
@@ -203,23 +208,44 @@ export function CeoMessage(): React.ReactElement {
           >
             <h1 className="sr-only">{heading.srHeading}</h1>
 
-            <motion.p
-              className="font-footer-text mx-auto max-w-[46ch] text-center text-white/65"
-              style={{
-                // Inline, because these are the sizes that tie the line to the
-                // word under it and arbitrary Tailwind values have been
-                // dropped in this build before.
-                fontSize: "clamp(0.95rem, 1.15vw, 1.08rem)",
-                lineHeight: 1.45,
-                letterSpacing: "0.015em",
-                fontWeight: 500,
-                ...(reduce ? {} : { y: kickerY, opacity: kickerOpacity }),
-              }}
-              {...fade(0)}
+            {/*
+              Stacked layouts (below lg): the word in plain type. Tailwind
+              breakpoint classes rather than the stacked boolean, so the right
+              version shows on first paint.
+            */}
+            <motion.div
+              ref={mobileLockupRef}
+              aria-hidden
+              className="text-center lg:hidden"
+              style={layer(wordY, wordScale) as React.CSSProperties}
             >
-              {heading.sub}
-            </motion.p>
+              <motion.p
+                data-optical-line=""
+                className="font-display whitespace-nowrap text-[#f4f3ff]"
+                style={{
+                  fontSize: "clamp(5.5rem, min(27vw, 40svh), 21rem)",
+                  fontWeight: 700,
+                  lineHeight: 0.9,
+                  // Outfit's f carries its crossbar out past its own box; at
+                  // -0.02em the e and f inks overlapped. +0.012em gap here.
+                  letterSpacing: "-0.005em",
+                }}
+                {...fade(0)}
+              >
+                {heading.word}
+              </motion.p>
+              <motion.p
+                data-optical-line=""
+                className="font-accent mt-[clamp(0.35rem,1.2vh,0.9rem)] text-[#c9c2ff]"
+                style={{ fontSize: "clamp(1.35rem, 2.5vw, 2.5rem)", lineHeight: 1.1 }}
+                {...fade(0.14)}
+              >
+                {heading.sub}
+              </motion.p>
+            </motion.div>
 
+            {/* lg and up: the liquid word, as before. */}
+            <div className="hidden lg:block">
             {/*
               The word's canvas is not created until the intro has handed over.
 
@@ -258,7 +284,7 @@ export function CeoMessage(): React.ReactElement {
               }}
               {...fade(0.12)}
             >
-              {family && heroReady ? (
+              {family && heroReady && !stacked ? (
                 <LiquidText
                   text={heading.word}
                   ariaLabel={heading.srHeading}
@@ -302,6 +328,7 @@ export function CeoMessage(): React.ReactElement {
               animate={introDone ? { scaleX: 1 } : { scaleX: 0 }}
               transition={reduce ? { duration: 0.01 } : { duration: 1.1, ease: EASE, delay: 0.4 }}
             />
+            </div>
           </div>
         </div>
 

@@ -145,7 +145,7 @@ export function BeliefLetter(): React.ReactElement {
 
   // All four faces are already loaded site wide. ctx.font cannot parse a CSS
   // variable, so each one is read off a probe before the sheet is painted.
-  const display = useResolvedFont("--font-syne", DISPLAY_FACE);
+  const display = useResolvedFont("--font-outfit", DISPLAY_FACE);
   const serif = useResolvedFont("--font-newsreader", SERIF_FACE);
   const hand = useResolvedFont("--font-caveat", HAND_FACE);
   const ui = useResolvedFont("--font-inter-tight", UI_FACE);

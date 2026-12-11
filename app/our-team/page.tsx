@@ -14,7 +14,6 @@ export default function OurTeam() {
     <main className="bg-[#030712]">
       <PageHero
         content={{
-          eyebrow: "Our team",
           lines: ["The people", "behind the buzz"],
           sub: "Designers, developers and marketers who care about your brand as much as you do.",
         }}

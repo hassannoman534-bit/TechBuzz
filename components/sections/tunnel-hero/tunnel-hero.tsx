@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { motion, useMotionValueEvent, useScroll, useSpring } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
+import { useOpticalCentre } from "@/lib/use-optical-centre";
 import {
   tunnelHeroContent,
   TUNNEL_DOF,
@@ -23,6 +24,29 @@ type TunnelHeroProps = {
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+/**
+ * One headline line, with the two typographic details that make a centred
+ * display line sit on its axis: an ampersand in a sans line is set in the
+ * accent face, and a trailing full stop hangs so its advance does not drag
+ * the words left of centre.
+ */
+function HeadlineLine({ text, accent }: { text: string; accent: boolean }): React.ReactElement {
+  const stop = text.endsWith(".");
+  const body = stop ? text.slice(0, -1) : text;
+  const parts = accent ? [body] : body.split("&");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={i}>
+          {i > 0 && <span className="font-accent text-[#c9c2ff]">&amp;</span>}
+          {part}
+        </span>
+      ))}
+      {stop && "."}
+    </>
+  );
+}
 /** CSS perspective (px). Cards are hidden before they reach it. */
 const P = 1000;
 /** Depth of the furthest card and how far the camera travels */
@@ -66,6 +90,8 @@ export function TunnelHero({ content = tunnelHeroContent, length = 300, backgrou
   const title = useRef<HTMLDivElement>(null);
   const cue = useRef<HTMLDivElement>(null);
   const sub = useRef<HTMLParagraphElement>(null);
+  const headline = useRef<HTMLHeadingElement>(null);
+  useOpticalCentre(headline);
   const slots = useRef<Slot[]>([]);
   /** The sub's entrance owns its style until it is done; then scroll does. */
   const introDone = useRef(false);
@@ -239,29 +265,52 @@ export function TunnelHero({ content = tunnelHeroContent, length = 300, backgrou
             {/* headline: sits in the same 3D space at depth 0, so near cards pass in front of it */}
             <div ref={title} className="absolute left-0 top-0 w-[min(92vw,72rem)] -translate-x-1/2 -translate-y-1/2 text-center [transform-style:preserve-3d]">
               <div>
-                <motion.p
-                  initial={reduce ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 1, ease: EASE, delay: 0.15 }}
-                  className="mb-[clamp(0.75rem,2svh,1.25rem)] font-mono text-[clamp(0.62rem,0.8vw,0.75rem)] font-medium uppercase tracking-[0.42em] text-[#9d8cff]"
+                {content.eyebrow && (
+                  <motion.p
+                    initial={reduce ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 1, ease: EASE, delay: 0.15 }}
+                    className="mb-[clamp(0.75rem,2svh,1.25rem)] text-[clamp(0.9rem,1vw,1rem)] text-white/50"
+                  >
+                    {content.eyebrow}
+                  </motion.p>
+                )}
+                <h1
+                  ref={headline}
+                  /* Phones set it large and let it wrap into four short lines;
+                     from md up each line holds on one. */
+                  className="text-[clamp(2.6rem,13.5vw,4.5rem)] tracking-[-0.045em] md:text-[clamp(2.6rem,min(7vw,12svh),7.5rem)]"
+                  /* Inline: the unlayered h1 rule beats Tailwind's leading and
+                     colour classes. Flat colour, no gradient fill on a heading. */
+                  style={{ lineHeight: 0.96, color: "#f4f3ff" }}
                 >
-                  {content.eyebrow}
-                </motion.p>
-                <h1 className="font-footer-display text-[clamp(2.4rem,min(6.4vw,11svh),6.75rem)] font-semibold leading-[0.98] tracking-[-0.045em]">
-                  {content.lines.map((line, l) => (
-                    <span key={line} className="-mb-[0.1em] block overflow-hidden pb-[0.1em]">
-                      <motion.span
-                        className="inline-block bg-[linear-gradient(180deg,#ffffff_30%,#a9adc4_100%)] bg-clip-text text-transparent"
-                        initial={reduce ? false : { y: "110%" }}
-                        animate={{ y: "0%" }}
-                        transition={{ duration: 1.2, ease: EASE, delay: 0.25 + l * 0.12 }}
-                      >
-                        {line}
-                      </motion.span>
-                    </span>
-                  ))}
+                  {content.lines.map((line, l) => {
+                    const accent = (content.accentLines ?? [content.lines.length - 1]).includes(l);
+                    return (
+                      /* The mask clips the rise. It needs room above and below
+                         the line box: at 0.96 leading the serif's ascenders and
+                         its italic g both reach past the box, and a 0.1em pad
+                         clipped them. The negative margin keeps the layout. */
+                      <span key={line} className="-my-[0.22em] block overflow-hidden py-[0.22em]">
+                        <motion.span
+                          data-optical-line=""
+                          data-hang={line.endsWith(".") ? "" : undefined}
+                          className={cn(
+                            "inline-block",
+                            accent && "font-accent text-[#c9c2ff]",
+                            line.endsWith(".") && (accent ? "hang-stop-accent" : "hang-stop"),
+                          )}
+                          initial={reduce ? false : { y: "115%" }}
+                          animate={{ y: "0%" }}
+                          transition={{ duration: 1.2, ease: EASE, delay: 0.25 + l * 0.12 }}
+                        >
+                          <HeadlineLine text={line} accent={accent} />
+                        </motion.span>
+                      </span>
+                    );
+                  })}
                 </h1>
-                <motion.p
+                {content.sub && <motion.p
                   ref={sub}
                   initial={reduce ? false : { opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -274,7 +323,7 @@ export function TunnelHero({ content = tunnelHeroContent, length = 300, backgrou
                   className="mx-auto mt-[clamp(0.9rem,2.4svh,1.6rem)] max-w-[44ch] text-balance text-[clamp(0.92rem,1.05vw,1.1rem)] leading-relaxed text-white/60"
                 >
                   {content.sub}
-                </motion.p>
+                </motion.p>}
               </div>
             </div>
           </div>
@@ -286,7 +335,7 @@ export function TunnelHero({ content = tunnelHeroContent, length = 300, backgrou
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 1, delay: 1 }}
-            className="font-mono text-[0.62rem] uppercase tracking-[0.42em] text-white/45"
+            className="text-[0.8rem] text-white/45"
           >
             {content.cue}
           </motion.span>

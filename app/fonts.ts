@@ -82,3 +82,34 @@ export const montserrat = localFont({
   display: "swap",
   variable: "--font-montserrat",
 });
+
+/**
+ * Accent serif. The stylish half of the type system: Outfit sets every heading
+ * bold and plain, and this sets the line or the word that should feel set by a
+ * person rather than a machine. Italic is the cut that matters; the upright is
+ * loaded too so an accent word never falls back to a synthesised slant.
+ *
+ * Static family: Instrument Serif ships 400 only, normal and italic.
+ *
+ * Measured against Outfit 700 (canvas, 1000px): x-height 0.531em against
+ * 0.500em, cap height 0.734em against 0.719em. The serif is already slightly
+ * taller in the x-height, so it is set at the same size as the sans line it
+ * sits with, not scaled up the way a serif accent usually is. Its lighter
+ * stroke is what makes that read as balanced rather than large.
+ */
+export const instrumentSerif = localFont({
+  src: [
+    {
+      path: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2",
+      weight: "400",
+      style: "normal",
+    },
+    {
+      path: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2",
+      weight: "400",
+      style: "italic",
+    },
+  ],
+  display: "swap",
+  variable: "--font-instrument",
+});

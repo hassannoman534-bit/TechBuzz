@@ -21,19 +21,14 @@ export type ShowcaseService = {
 export type ShowcaseContent = {
   /** Services page hero */
   hero: PageHeroContent;
-  /** Stacked small label above the grid, one word per line */
-  label: string[];
   services: ShowcaseService[];
   cta: { lead: string; button: string; href: string };
 };
 
 export const showcaseContent: ShowcaseContent = {
   hero: {
-    eyebrow: "Services",
     lines: ["Everything your", "brand needs to grow"],
-    sub: "Eight services planned together, produced in house and priced in the open.",
   },
-  label: ["Eight", "services", "one", "team"],
   services: [
     { id: "smm", tags: ["Reels", "Community", "Analytics"], accent: ["#7b61ff", "#22d8ff"] },
     { id: "ads", tags: ["Meta", "Google", "TikTok"], accent: ["#5b7cff", "#2cf5b0"] },

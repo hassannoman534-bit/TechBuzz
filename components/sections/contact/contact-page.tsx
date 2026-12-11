@@ -1,3 +1,4 @@
+import { LightBeams } from "@/components/ui/light-beams";
 import { ContactIntro } from "./contact-intro";
 import { ContactForm } from "./contact-form";
 import { Studios } from "./studios";
@@ -17,6 +18,9 @@ export function ContactPage({ content = contactContent }: { content?: ContactCon
         className="relative isolate px-[clamp(1.25rem,5vw,6rem)] pt-[clamp(7rem,17svh,11rem)]"
       >
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(40%_45%_at_78%_45%,rgb(123_97_255/0.14),transparent_70%),radial-gradient(30%_35%_at_12%_85%,rgb(34_216_255/0.06),transparent_70%)]" />
+        {/* Subtle: the form's glass has no backdrop blur, so the beams show
+            through it, and the fields have to stay easy to read. */}
+        <LightBeams intensity="subtle" />
         <div
           className="mx-auto grid items-start gap-x-[clamp(2rem,5vw,6rem)] gap-y-[clamp(3rem,7svh,5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
           style={{ maxWidth: "min(100%, 96rem)" }}

@@ -58,7 +58,13 @@ export const ceoMessage: CeoMessageContent = {
     word: "Belief",
     /** Not shown. Carries the page for search engines and screen readers. */
     srHeading: "A message from Usman Shabbir, Chief Executive Officer of TechBuzz",
-    sub: "The one idea this company was built around.",
+    /**
+     * The accent line under the word, in Instrument Serif italic. It says whose
+     * message this is and nothing more. The line it replaces announced "the one
+     * idea this company was built around", which tells the reader how to feel
+     * about the word before they have read it.
+     */
+    sub: "A message from our CEO",
     cue: "Scroll",
   },
   signoff: {

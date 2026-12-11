@@ -7,12 +7,22 @@ import { useReducedMotionSafe } from "@/lib/use-reduced-motion-safe";
 import { GlowingText } from "@/components/ui/glowing-text";
 
 export type PageHeroContent = {
-  /** Small label above the heading, e.g. "Careers" (optional) */
+  /**
+   * Small line above the heading. Only for information the heading does not
+   * already carry, such as a case study's services. Never the page's own name:
+   * the navbar has just said it, and a label that repeats it is the commonest
+   * tell of a templated page.
+   */
   eyebrow?: string;
   /** The heading, one string per line (2 lines reads best) */
   lines: string[];
-  /** One liner under the heading */
-  sub: string;
+  /**
+   * Lines, by index, set in the accent face. Defaults to the last line when
+   * there are two or more: plain bold Outfit over Instrument Serif italic.
+   */
+  accentLines?: number[];
+  /** One liner under the heading. Leave out when the heading says enough. */
+  sub?: string;
 };
 
 type PageHeroProps = {
@@ -42,6 +52,7 @@ export function PageHero({ content, className, children, heading }: PageHeroProp
   const reduce = useReducedMotionSafe();
   const lineCount = content.lines.length;
   const subDelay = 0.55 + lineCount * 0.14;
+  const accentLines = content.accentLines ?? (lineCount > 1 ? [lineCount - 1] : []);
 
   return (
     <section
@@ -64,7 +75,7 @@ export function PageHero({ content, className, children, heading }: PageHeroProp
       >
         {content.eyebrow && (
           <motion.p
-            className="mb-[clamp(1.25rem,3vh,2rem)] text-[0.72rem] font-medium uppercase tracking-[0.22em] text-white/45"
+            className="mb-[clamp(1rem,2.6vh,1.6rem)] text-[clamp(0.9rem,1vw,1rem)] text-white/50"
             initial={reduce ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 1, ease: EASE, delay: 0.1 }}
@@ -79,19 +90,28 @@ export function PageHero({ content, className, children, heading }: PageHeroProp
             trigger="mount"
             delay={0.18}
             lines={content.lines}
-            leading={1.02}
-            className="text-[clamp(2.75rem,13vw,5rem)] md:text-[clamp(3.5rem,6.7vw,8.25rem)]"
+            accentLines={accentLines}
+            centred
+            /* Display leading, and the floor for it. The serif's ascenders reach
+               0.75em above its baseline and Outfit's descenders 0.2em below its
+               own, so at one shared size any leading under 0.95 lets a y in the
+               first line touch a b in the second. 0.96 did exactly that on
+               "Everything your / brand needs to grow". 1.03 leaves 0.08em. */
+            leading={1.03}
+            className="text-[clamp(2.9rem,12.5vw,5rem)] md:text-[clamp(3.75rem,7vw,8.5rem)]"
           />
         )}
 
-        <motion.p
-          className="mt-[clamp(1.25rem,3.5vh,2.25rem)] max-w-[46ch] text-balance text-[clamp(1rem,1.3vw,1.4rem)] leading-[1.45] text-white/60"
-          initial={reduce ? false : { opacity: 0, y: 18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.2, ease: EASE, delay: subDelay }}
-        >
-          {content.sub}
-        </motion.p>
+        {content.sub && (
+          <motion.p
+            className="mt-[clamp(1.4rem,3.6vh,2.25rem)] max-w-[40ch] text-balance text-[clamp(1rem,1.15vw,1.2rem)] leading-[1.5] text-white/55"
+            initial={reduce ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 1.2, ease: EASE, delay: subDelay }}
+          >
+            {content.sub}
+          </motion.p>
+        )}
 
         {children && (
           <motion.div

@@ -30,25 +30,26 @@ export function ServicesShowcase({ content = showcaseContent, className }: Servi
         className,
       )}
     >
-      {/* stacked label + guide line, as in the reference */}
-      <div className="flex flex-col items-center">
-        <p className="text-center font-footer-text text-[0.7rem] uppercase leading-[1.35] tracking-[0.2em] text-white/45">
-          {content.label.map((word) => (
-            <span key={word} className="block">
-              {word}
-            </span>
-          ))}
-        </p>
-        <span aria-hidden className="mt-4 h-[clamp(3rem,9vh,5rem)] w-px bg-gradient-to-b from-white/30 to-white/0" />
-      </div>
 
       {/* the hovered card stays bright and the others step back (desktop only) */}
       <div
         className={cn(
-          "mx-auto mt-[clamp(1.5rem,4vh,3rem)] flex w-full flex-col gap-y-[clamp(4rem,18vh,11rem)]",
+          "mx-auto flex w-full flex-col gap-y-[clamp(4rem,18vh,11rem)]",
           "[@media(hover:hover)_and_(pointer:fine)]:[&:has([data-svc]:hover)_[data-svc]:not(:hover)]:opacity-45",
         )}
-        style={{ maxWidth: GRID_WIDTH }}
+        style={{
+          maxWidth: GRID_WIDTH,
+          /*
+            The space the stacked "Eight services one team" label and its guide
+            line used to take, kept without them: 3.8rem of label, 1rem gap, the
+            line, and the old top margin. Removing it pulled the first row of
+            cards up into the first screen, where its scroll-linked tilt, blur
+            and veil run from load, and idle frames on /services went from 0%
+            slow to over 40% in the sandbox. Inline so the class scanner cannot
+            drop it.
+          */
+          marginTop: "calc(4.8rem + clamp(3rem, 9vh, 5rem) + clamp(1.5rem, 4vh, 3rem))",
+        }}
       >
         {rows.map((row, r) => (
           <PerspectiveRow key={row[0].id}>

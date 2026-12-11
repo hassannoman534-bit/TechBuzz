@@ -17,3 +17,11 @@ export const USE_METAL_BUTTONS = false;
  * See the measurement in the shiny button delivery note.
  */
 export const SHINY_IDLE_SPIN = false;
+
+/**
+ * USE_LIGHT_BEAMS: the drifting light shafts behind Services, Careers and the
+ * Contact opening (components/ui/light-beams). Compositor only, no repaints,
+ * but every moving shaft is composited each frame, so if a real-GPU check
+ * shows dropped frames on a low-end machine, false removes all of them.
+ */
+export const USE_LIGHT_BEAMS = true;

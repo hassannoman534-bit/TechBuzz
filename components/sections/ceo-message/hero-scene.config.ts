@@ -74,7 +74,7 @@ export const FIGURE = {
    * gap, which was the old two column hero wearing a backdrop.
    */
   rightPct: 3,
-  rightPctMobile: 0,
+  /** Stacked layouts centre the figure on the axis instead; see ceo-figure. */
   /** Entrance. He arrives from the right and settles. */
   fromX: "9%",
   fromScale: 1.04,

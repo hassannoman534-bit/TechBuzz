@@ -13,6 +13,9 @@ const { signoff } = ceoMessage;
 /**
  * The sign off, between the message stage and the footer.
  *
+ * Below lg the name is set in Instrument Serif italic instead, and the canvas
+ * is not mounted at all; from lg up it is the liquid surface, unchanged.
+ *
  * Second liquid surface on the page. It only animates while it is on screen:
  * useVisibleLoop inside LiquidText holds the render loop until an
  * IntersectionObserver says the canvas is in view, so sitting at the bottom of a
@@ -33,6 +36,7 @@ export function CeoSignoff(): React.ReactElement {
   const inView = useInView(ref, { once: true, margin: "0px" });
   const family = useResolvedFont(LIQUID.fontVar);
   const narrow = useNarrowScreen(LIQUID.liveAbovePx);
+  const stacked = useNarrowScreen(1023);
 
   const rise = (delay: number) => ({
     initial: { opacity: 0, y: 14 },
@@ -56,14 +60,22 @@ export function CeoSignoff(): React.ReactElement {
         />
 
         <motion.span
-          className="font-footer-text mt-7 block text-[0.68rem] uppercase tracking-[0.3em] whitespace-nowrap text-white/45"
+          className="font-footer-text mt-7 block text-[clamp(0.9rem,1vw,1rem)] whitespace-nowrap text-white/50"
           {...rise(0.08)}
         >
           {signoff.salutation}
         </motion.span>
 
+        <motion.p
+          className="font-accent mt-3 whitespace-nowrap text-[#c9c2ff] lg:hidden"
+          style={{ fontSize: "clamp(2.6rem, 7vw, 5.5rem)", lineHeight: 1.05 }}
+          {...rise(0.16)}
+        >
+          {signoff.name}
+        </motion.p>
+
         <motion.div
-          className="mt-2 w-full"
+          className="mt-2 hidden w-full lg:block"
           style={{ minHeight: "clamp(5rem,15vw,12rem)" }}
           {...rise(0.16)}
         >
@@ -77,7 +89,7 @@ export function CeoSignoff(): React.ReactElement {
             view keeps that down to two and makes a context loss less likely
             for the headline, which is the one people actually see.
           */}
-          {family && inView ? (
+          {family && inView && !stacked ? (
             <LiquidText
               text={signoff.name}
               ariaLabel={`${signoff.name}, ${signoff.role}`}
@@ -103,7 +115,7 @@ export function CeoSignoff(): React.ReactElement {
         </motion.div>
 
         <motion.span
-          className="font-footer-text mt-1 block text-[0.7rem] uppercase tracking-[0.24em] whitespace-nowrap text-white/40"
+          className="font-footer-text mt-3 block text-[clamp(0.9rem,1vw,1rem)] whitespace-nowrap text-white/45 lg:mt-1"
           {...rise(0.24)}
         >
           {signoff.role}, {signoff.company}

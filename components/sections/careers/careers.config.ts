@@ -36,7 +36,6 @@ const apply = (slug: string): string => `/contact?role=${slug}`;
 
 export const careersContent: CareersContent = {
   hero: {
-    eyebrow: "Careers",
     lines: ["Be part of", "something great"],
     sub: "We are looking for curious, driven people who want to grow their craft and help brands win online.",
   },

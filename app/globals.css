@@ -215,7 +215,11 @@
   --color-glow-rose:     rgba(244, 114, 182, 0.10);
 
   /* ── Typography ── */
-  --font-display: var(--font-syne), system-ui, sans-serif;
+  /* The type system is two faces. Outfit sets every heading bold and plain;
+     Instrument Serif italic sets the accent line or word. Syne was the display
+     face until Dec 2026 and is no longer loaded. */
+  --font-display: var(--font-outfit), "Helvetica Neue", Arial, sans-serif;
+  --font-accent:  var(--font-instrument), "Times New Roman", Georgia, serif;
   --font-body:    var(--font-inter), system-ui, sans-serif;
   --font-mono:    "Fira Code", "Fira Mono", ui-monospace, monospace;
 
@@ -337,8 +341,12 @@ body {
 ::-webkit-scrollbar-thumb  { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.35); }
 
+/* Still unlayered, deliberately: moving it into @layer base changes which
+   Tailwind classes start winning on every heading on the site, which is its
+   own job (pending item 7.10). Only the face changed here, so precedence is
+   exactly what it was. */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-syne), system-ui, sans-serif;
+  font-family: var(--font-outfit), "Helvetica Neue", Arial, sans-serif;
   font-weight: 700;
   line-height: 1.15;
   text-wrap: balance;
@@ -479,7 +487,33 @@ img, video {
 ───────────────────────────────────────────────────────────────────────────── */
 
 @utility font-display {
-  font-family: var(--font-syne), system-ui, sans-serif;
+  font-family: var(--font-outfit), "Helvetica Neue", Arial, sans-serif;
+}
+
+/* The accent face, as a whole line or a single word inside an Outfit heading.
+   Weight and style are set here because the global heading rule would
+   otherwise hand the span its 700. */
+@utility font-accent {
+  font-family: var(--font-accent);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+
+/* Hanging punctuation for centred display lines. A trailing full stop counts
+   toward the line's width, so a centred line ending in one is pushed left by
+   half its advance and the words sit visibly off the axis. Put on the LINE:
+   it adds the stop's advance on the opposite side, so the words centre and the
+   stop hangs past them. Padding, not a negative margin on the stop: a negative
+   margin shrinks the line's max-content width, and the sub-pixel difference
+   was enough to break a line that fits onto two.
+   Advances measured at 1000px: Outfit 700 0.300em, Instrument Serif italic
+   0.219em. */
+@utility hang-stop {
+  padding-inline-start: 0.3em;
+}
+@utility hang-stop-accent {
+  padding-inline-start: 0.219em;
 }
 
 @utility eyebrow {
