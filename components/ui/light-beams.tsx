@@ -106,6 +106,14 @@ export type LightBeamsProps = {
   intensity?: keyof typeof STRENGTH;
   /** The colour the beams fade into at the top and bottom of the section. */
   fadeTo?: string;
+  /**
+   * Park the beams instead of moving them, the reduced-motion field. For a
+   * section with backdrop-filter glass over it: a blurred backdrop is
+   * recomputed every time what is under it changes, so moving beams under
+   * eight blurred folders (/pricing) cost every frame. Still, it is painted
+   * once.
+   */
+  still?: boolean;
   className?: string;
 };
 
@@ -115,7 +123,7 @@ export function LightBeams(props: LightBeamsProps) {
   return USE_LIGHT_BEAMS ? <LightBeamsField {...props} /> : null;
 }
 
-function LightBeamsField({ intensity = "medium", fadeTo = "#030712", className }: LightBeamsProps) {
+function LightBeamsField({ intensity = "medium", fadeTo = "#030712", still = false, className }: LightBeamsProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -136,6 +144,7 @@ function LightBeamsField({ intensity = "medium", fadeTo = "#030712", className }
       ref={ref}
       aria-hidden
       className={cn("lb", className)}
+      data-lb-still={still ? "" : undefined}
       style={{ "--lb-k": STRENGTH[intensity], "--lb-fade": fadeTo } as CSSProperties}
     >
       <div className="lb-stage">

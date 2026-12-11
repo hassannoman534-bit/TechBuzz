@@ -101,3 +101,5 @@
 @media (prefers-reduced-motion: reduce) {
   .lb-beam { animation: none; translate: 0 var(--rest); }
 }
+/* The same, on request (the still prop): under backdrop-filter glass. */
+.lb[data-lb-still] .lb-beam { animation: none; translate: 0 var(--rest); will-change: auto; }
