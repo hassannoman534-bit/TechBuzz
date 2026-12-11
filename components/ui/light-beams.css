@@ -70,11 +70,21 @@
 .lb-fade {
   position: absolute;
   inset-inline: 0;
-  height: 22%;
+  height: 30%;
   z-index: 1;
 }
-.lb-fade-top    { top: 0;    background: linear-gradient(to bottom, var(--lb-fade), transparent); }
-.lb-fade-bottom { bottom: 0; background: linear-gradient(to top,    var(--lb-fade), transparent); }
+/* Solid for the first stretch, then a long ease out: the field is already
+   gone before the section's edge, so the next section (same page colour)
+   meets nothing. A plain two-stop fade left the beams' bright cores visible
+   right up to the edge, which read as a cut above the folios. */
+.lb-fade-top {
+  top: 0;
+  background: linear-gradient(to bottom, var(--lb-fade) 0%, var(--lb-fade) 14%, color-mix(in srgb, var(--lb-fade) 70%, transparent) 42%, transparent 100%);
+}
+.lb-fade-bottom {
+  bottom: 0;
+  background: linear-gradient(to top, var(--lb-fade) 0%, var(--lb-fade) 14%, color-mix(in srgb, var(--lb-fade) 70%, transparent) 42%, transparent 100%);
+}
 
 /* Off screen: nothing runs. Set by one IntersectionObserver on .lb. */
 .lb[data-lb-idle] .lb-beam { animation-play-state: paused; }

@@ -41,15 +41,15 @@ export type GlowingTextProps = {
   /** Line height. Inline, because the global heading rule beats a Tailwind leading class. */
   leading?: number;
   /**
-   * Lines, by index, set in the accent face (Instrument Serif italic) instead
-   * of Outfit. The site's lockup is a plain bold line over an accent line, so
+   * Lines, by index, set in the accent face (Newsreader italic) instead
+   * of the upright. The site's lockup is a plain bold line over an accent line, so
    * a two line heading usually passes [1].
    */
   accentLines?: number[];
   /** Resting colour of the accent lines. Lilac, so the serif reads as light rather than as a second white. */
   accentColor?: string;
   /**
-   * An ampersand inside an Outfit line is set in the accent face. The serif
+   * An ampersand inside an upright line is set in the accent face. The serif
    * italic ampersand is the one glyph that ties the two faces together in a
    * single line, which is why editorial lockups reach for it.
    */

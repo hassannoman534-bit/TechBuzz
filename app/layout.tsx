@@ -6,7 +6,7 @@ import CustomCursor from "@/components/ui/CustomCursor";
 import Navbar from "@/components/Navbar";
 import { HideOnScroll } from "@/components/ui/hide-on-scroll";
 import { AtmosphereController } from "@/components/atmosphere/atmosphere-controller";
-import { pretendard, newsreader, caveat, lexendGiga, outfit, interTight, montserrat, instrumentSerif } from "./fonts";
+import { pretendard, newsreader, caveat, lexendGiga, outfit, interTight, montserrat, newsreaderDisplay, syne } from "./fonts";
 
 /**
  * Self-hosted via @fontsource's variable woff2 files, through next/font/local
@@ -59,7 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${urbanist.variable} ${inter.variable} ${pretendard.variable} ${newsreader.variable} ${caveat.variable} ${lexendGiga.variable} ${outfit.variable} ${interTight.variable} ${montserrat.variable} ${instrumentSerif.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${urbanist.variable} ${inter.variable} ${pretendard.variable} ${newsreader.variable} ${caveat.variable} ${lexendGiga.variable} ${outfit.variable} ${interTight.variable} ${montserrat.variable} ${newsreaderDisplay.variable} ${syne.variable} h-full antialiased`}
     >
       <body className="bg-void text-ink antialiased" suppressHydrationWarning>
         <div aria-hidden className="atmosphere" />

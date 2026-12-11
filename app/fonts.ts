@@ -59,7 +59,7 @@ export const lexendGiga = localFont({
   variable: "--font-lexend-giga",
 });
 
-/** Footer giant wordmark (heavy neo-grotesk display). */
+/** Footer giant wordmark, the team particle headline, the blog body and the CEO letterhead. Headings moved to Newsreader. */
 export const outfit = localFont({
   src: "../node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",
   weight: "100 900",
@@ -84,32 +84,45 @@ export const montserrat = localFont({
 });
 
 /**
- * Accent serif. The stylish half of the type system: Outfit sets every heading
- * bold and plain, and this sets the line or the word that should feel set by a
- * person rather than a machine. Italic is the cut that matters; the upright is
- * loaded too so an accent word never falls back to a synthesised slant.
+ * Heading pair, after the Mindly reference: Newsreader (Production Type) at its
+ * display optical size. One family, two cuts: the upright at 560 sets every
+ * heading, the italic at 340 sets the accent line or word.
  *
- * Static family: Instrument Serif ships 400 only, normal and italic.
+ * The opsz files carry both axes (wght 200 to 800, opsz 6 to 72), and
+ * font-optical-sizing is auto by default, so a heading picks the optical size
+ * for its own font size: the high-contrast display drawing at 72px and up,
+ * sturdier strokes on small headings. No font-variation-settings needed.
  *
- * Measured against Outfit 700 (canvas, 1000px): x-height 0.531em against
- * 0.500em, cap height 0.734em against 0.719em. The serif is already slightly
- * taller in the x-height, so it is set at the same size as the sans line it
- * sits with, not scaled up the way a serif accent usually is. Its lighter
- * stroke is what makes that read as balanced rather than large.
+ * Self-hosted from @fontsource-variable/newsreader, already a dependency
+ * (the signature section's serif lines use its wght-only cut).
  */
-export const instrumentSerif = localFont({
+export const newsreaderDisplay = localFont({
   src: [
     {
-      path: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2",
-      weight: "400",
+      path: "../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2",
+      weight: "200 800",
       style: "normal",
     },
     {
-      path: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2",
-      weight: "400",
+      path: "../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-italic.woff2",
+      weight: "200 800",
       style: "italic",
     },
   ],
   display: "swap",
-  variable: "--font-instrument",
+  variable: "--font-newsreader-display",
+});
+
+/**
+ * Syne, the site's first display face. Kept for one word: RES(O)NANCE in the
+ * signature section on the home page, which was drawn in it from the start.
+ * Nothing else uses it.
+ */
+export const syne = localFont({
+  src: "../node_modules/@fontsource-variable/syne/files/syne-latin-wght-normal.woff2",
+  weight: "400 800",
+  display: "swap",
+  // One word on one page: not worth a preload on every page.
+  preload: false,
+  variable: "--font-syne",
 });

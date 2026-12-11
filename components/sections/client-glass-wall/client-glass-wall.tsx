@@ -46,8 +46,7 @@ import "./client-glass-wall.css";
  *   kept that way.
  * - **One unit system.** Measured in "stage px" on a fixed-height stage scaled
  *   to the section, like the source, so the motion tables apply unchanged at
- *   any size. The focus card sits right of the heading on desktop and below it
- *   on phones.
+ *   any size. The focus card sits centred, below the heading.
  *
  * Reveal: the wall rises in, card by card from the focus outwards, the first
  * time the section comes into view, which on /portfolio is the moment the
@@ -81,7 +80,7 @@ const TAIL_MS = 1000 / 24;
 type Cell = { c: number; r: number; key: string };
 type Move = { t0: number; dx: number; dy: number; bx: number; by: number; done: number };
 type CardEls = { root: HTMLDivElement; content: HTMLDivElement | null; ghost: HTMLDivElement | null; op: number };
-type Geo = { s: number; wr: number; hr: number; cx: number; cy: number; wide: boolean; hideLeft: number };
+type Geo = { s: number; wr: number; hr: number; cx: number; cy: number; wide: boolean; hideTop: number };
 
 const isOdd = (c: number): boolean => Math.abs(c) % 2 === 1;
 const cellX = (c: number): number => c * COLP;
@@ -109,14 +108,14 @@ function pickClient(n: number, c: number, r: number): number {
 function geometry(w: number, h: number): Geo {
   const wide = w >= GLASS_WALL.wideAbovePx;
   const share = wide ? GLASS_WALL.cardShare.wide : GLASS_WALL.cardShare.narrow;
-  const f = wide ? GLASS_WALL.focus.wide : GLASS_WALL.focus.narrow;
   const s = Math.max(0.2, Math.min(h / STAGE_H, (w * share) / CW));
   const wr = w / s;
   const hr = h / s;
-  // On desktop the scrim is solid page colour over the left of the section,
-  // under the heading. Cards wholly under it are never seen, so not drawn.
-  const hideLeft = wide ? wr * GLASS_WALL.hiddenLeft : 0;
-  return { s, wr, hr, cx: wr * f.x, cy: hr * f.y, wide, hideLeft };
+  // The heading's scrim is solid page colour over the top of the section.
+  // Cards wholly under it are never seen, so not drawn.
+  const hideTop = hr * (wide ? GLASS_WALL.hiddenTop.wide : GLASS_WALL.hiddenTop.narrow);
+  const f = wide ? GLASS_WALL.focus.wide : GLASS_WALL.focus.narrow;
+  return { s, wr, hr, cx: wr * f.x, cy: hr * f.y, wide, hideTop };
 }
 
 /** A card's face: the logo in its well, then the name and the card's number. */
@@ -193,9 +192,9 @@ function Wall({ content, className }: Required<Pick<ClientGlassWallProps, "conte
   const neededCells = useCallback((): Cell[] => {
     const S = st.current;
     const g = geoRef.current;
-    const left = -g.cx + g.hideLeft - CW;
+    const left = -g.cx - CW;
     const right = g.wr - g.cx + CW;
-    const top = -g.cy - CH;
+    const top = -g.cy + g.hideTop - CH;
     const bottom = g.hr - g.cy + CH;
     const offs = [S.base, S.target, ...S.moves.map((m) => ({ x: m.bx, y: m.by }))];
     const xs = offs.map((o) => o.x);
@@ -497,7 +496,7 @@ function Wall({ content, className }: Required<Pick<ClientGlassWallProps, "conte
       ref={sectionRef}
       aria-labelledby="client-glass-wall-heading"
       data-cgw-in={revealed || reduce ? "on" : "off"}
-      className={cn("relative isolate h-[clamp(38rem,100svh,52rem)] w-full overflow-hidden bg-[#030712] text-white lg:h-[clamp(40rem,100svh,60rem)]", className)}
+      className={cn("relative isolate h-[clamp(44rem,112svh,60rem)] w-full overflow-hidden bg-[#030712] text-white lg:h-[clamp(48rem,120svh,76rem)]", className)}
     >
       {/* The wall. Decorative motion over content the list below states in text. */}
       <div
@@ -522,30 +521,33 @@ function Wall({ content, className }: Required<Pick<ClientGlassWallProps, "conte
         </svg>
       </div>
 
-      {/* Scrims: the page colour over the wall's edges, and under the heading. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 z-[1] bg-[linear-gradient(180deg,#030712_0%,#030712_30%,rgb(3_7_18/0.86)_39%,rgb(3_7_18/0)_54%)] lg:bg-[linear-gradient(90deg,#030712_0%,#030712_26%,rgb(3_7_18/0.9)_37%,rgb(3_7_18/0.55)_46%,rgb(3_7_18/0)_60%)]" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[14%] bg-[linear-gradient(180deg,#030712,rgb(3_7_18/0))]" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[16%] bg-[linear-gradient(0deg,#030712,rgb(3_7_18/0))]" />
+      {/* Scrims, all page colour. Top: solid under the heading, then falling
+          away to the wall. Bottom: the wall dissolves to solid before the
+          section ends, so nothing of it meets the section below. Sides: a
+          soft vignette so the outer columns trail off rather than stop. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-[56%] bg-[linear-gradient(180deg,#030712_0%,#030712_58%,rgb(3_7_18/0.9)_74%,rgb(3_7_18/0)_100%)] lg:h-[44%] lg:bg-[linear-gradient(180deg,#030712_0%,#030712_54%,rgb(3_7_18/0.9)_70%,rgb(3_7_18/0)_100%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[26%] bg-[linear-gradient(0deg,#030712_0%,#030712_22%,rgb(3_7_18/0.75)_55%,rgb(3_7_18/0)_100%)]" />
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 z-[1] w-[14%] bg-[linear-gradient(90deg,#030712,rgb(3_7_18/0))]" />
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 z-[1] w-[14%] bg-[linear-gradient(270deg,#030712,rgb(3_7_18/0))]" />
 
-      <div className="pointer-events-none relative z-[2] flex h-full items-start px-[clamp(1.25rem,6vw,8rem)] pt-[clamp(4.5rem,11svh,7rem)] lg:items-center lg:pt-0">
-        <div className="pointer-events-auto max-w-[26rem] lg:max-w-[30rem]">
-          <GlowingText
-            as="h2"
-            id="client-glass-wall-heading"
-            trigger="view"
-            lines={content.lines}
-            accentLines={[content.lines.length - 1]}
-            leading={1.02}
-            color="#f4f3ff"
-            className="m-0 text-[clamp(2.6rem,11vw,4rem)] lg:text-[clamp(3.2rem,4.6vw,5.25rem)]"
-          />
-          <p className="mt-5 max-w-[24rem] text-[0.95rem] leading-relaxed text-white/60 lg:mt-6 lg:text-base">{content.sub}</p>
-          <ul className="sr-only">
-            {clients.map((c) => (
-              <li key={c.name}>{c.name}</li>
-            ))}
-          </ul>
-        </div>
+      <div className="pointer-events-none relative z-[2] mx-auto flex max-w-[44rem] flex-col items-center px-[clamp(1.25rem,6vw,3rem)] pt-[clamp(3.5rem,8svh,6rem)] text-center">
+        <GlowingText
+          as="h2"
+          id="client-glass-wall-heading"
+          trigger="view"
+          lines={content.lines}
+          accentLines={[content.lines.length - 1]}
+          leading={1.02}
+          color="#f4f3ff"
+          centred
+          className="pointer-events-auto m-0 text-[clamp(2.8rem,11vw,4.25rem)] lg:text-[clamp(3.6rem,5.2vw,6rem)]"
+        />
+        <p className="pointer-events-auto mt-4 max-w-[30rem] text-[0.95rem] leading-relaxed text-white/60 lg:mt-5 lg:text-base">{content.sub}</p>
+        <ul className="sr-only">
+          {clients.map((c) => (
+            <li key={c.name}>{c.name}</li>
+          ))}
+        </ul>
       </div>
     </section>
   );

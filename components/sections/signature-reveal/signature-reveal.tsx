@@ -226,6 +226,11 @@ export function SignatureReveal({ content = signatureRevealContent, length = 600
             ref={wordRef}
             aria-hidden
             className="flex w-max items-baseline whitespace-nowrap font-signature text-[13vw] font-extrabold leading-[0.8] tracking-[-0.05em] text-ink"
+            /* Syne 700, as this word was drawn from the start. Inline because
+               the global h1-h6 rule (now the Newsreader heading face) beats
+               the font utilities; 700 because that rule's weight is what it
+               always rendered at. */
+            style={{ fontFamily: 'var(--font-syne), system-ui, sans-serif', fontWeight: 700 }}
           >
             <TrailText x={leftX} trail={trail} opacity={wordOpacity}>{word.before}</TrailText>
             <motion.span style={{ x: parenLeftX, opacity: wordOpacity }} className="inline-block font-normal will-change-transform">(</motion.span>

@@ -21,12 +21,12 @@
   transform-origin: 0 0;
 }
 
-/* Static backdrop: violet bloom upper right of the focus, blue haze across, page colour beneath. */
+/* Static backdrop: violet bloom up and right of the focus card (below the heading's scrim), blue haze across, page colour beneath. */
 .cgw-backdrop {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 46% 52% at var(--cgw-bx, 82%) 6%, rgb(123 97 255 / 0.34), rgb(123 97 255 / 0.12) 45%, rgb(123 97 255 / 0) 75%),
+    radial-gradient(ellipse 46% 48% at var(--cgw-bx, 82%) 34%, rgb(123 97 255 / 0.34), rgb(123 97 255 / 0.12) 45%, rgb(123 97 255 / 0) 75%),
     radial-gradient(ellipse 38% 40% at var(--cgw-bx2, 58%) 96%, rgb(91 124 255 / 0.16), rgb(91 124 255 / 0) 70%),
     linear-gradient(198deg, rgb(91 124 255 / 0.1) 0%, rgb(91 124 255 / 0) 42%),
     #030712;

@@ -24,9 +24,9 @@ export type RibbonWork = {
   /** 3:2 image in /public. Anything else is stretched: the slice background is
    *  sized explicitly, so a 16:9 source would be squashed into a 3:2 card. */
   src: string;
-  /** Drawn under the card in the landing grid. */
+  /** Which site this is (not shown: the ribbon is decorative). */
   title: string;
-  /** Alt text. The ribbon itself is decorative; the landing grid is content. */
+  /** Alt text, kept for when the work is shown as content elsewhere. */
   alt: string;
 };
 
@@ -37,8 +37,13 @@ export const RIBBON = {
   /**
    * Screen heights of scroll the ribbon takes, on top of the pinned stage.
    * The section ends up (screens + 1) stage heights tall.
+   *
+   * 1.25, down from 3, since the landing grid went: the ribbon used to pass
+   * in 0.58 of a 4 screen pin (2.32 screens of scroll) and then hand the
+   * stage to the grid. It now spans 1.07 of a 2.25 screen pin (2.41 screens),
+   * so it turns at about the same rate as before.
    */
-  screens: 3,
+  screens: 1.25,
 
   /**
    * Cards per full turn of the helix.
@@ -59,65 +64,14 @@ export const RIBBON = {
   tiltZ: -17,
   tiltX: -9,
 
-  /** When the ribbon enters and leaves, as a fraction of the pin. */
-  phase: [0.04, 0.62] as [number, number],
-
   /**
-   * The landing grid: where the work comes to rest once the ribbon has gone.
-   *
-   * The cards start arriving at 0.53, while the ribbon's tail is still leaving
-   * at 0.62. That overlap is deliberate and is why the two read as one
-   * movement rather than as a ribbon, a pause, and then a grid.
-   *
-   * `stagger` is 26ms of scroll per card, inside the 30 to 50ms band the
-   * ui-ux-pro-max motion rules give for grid entrances, and the same rules cap
-   * a stagger at about eight children, which is exactly how many there are.
+   * When the ribbon enters and leaves, as a fraction of the pin. The end runs
+   * past 1 on purpose: the ribbon clears the top of the stage at about 0.8 of
+   * its own run, so ending at 1.1 has its tail leaving just as the pin lets
+   * go and the client wall that follows comes up from below, with no empty
+   * screen between them.
    */
-  grid: {
-    land: [0.53, 0.63] as [number, number],
-    stagger: 0.026,
-    /**
-     * Panning the landed grid to its resting place.
-     *
-     * Starts at 0.84, not the upstream 0.8. With eight cards the stagger runs
-     * to 0.812, and at 0.8 the eighth card was still flying in while the grid
-     * had already begun moving under it, so that one card never settled into
-     * the same frame as the other seven.
-     */
-    settle: [0.84, 1] as [number, number],
-    /**
-     * Columns by stage width. Four across on a wide screen is what makes the
-     * eight fit on one screen at the end: at three they need two and a half
-     * rows and the grid has to pan a long way to show the last of them.
-     */
-    colsWide: 4,
-    colsMid: 3,
-    colsNarrow: 2,
-    wideAbovePx: 1280,
-    midAbovePx: 720,
-    /** Height reserved under each card for its caption. */
-    capRowPx: 26,
-  },
-
-  /**
-   * Hover, by the ui-ux-pro-max motion rules.
-   *
-   * Scale only, on the image inside a fixed frame, so nothing reflows: the
-   * rules are explicit that hover must not touch layout-affecting properties
-   * and must not cause a shift. 1.045 sits inside the 0.95 to 1.05 band those
-   * rules give for scale feedback.
-   *
-   * The leave is quicker than the enter, at about 64% of it, which is the
-   * exit-faster-than-enter rule. Both are plain CSS transitions rather than
-   * JS, so an interrupted hover retargets from wherever it got to instead of
-   * restarting, which is the cancellable-state-transitions rule.
-   */
-  hover: {
-    scale: 1.045,
-    enterMs: 280,
-    exitMs: 180,
-    pressScale: 1.012,
-  },
+  phase: [0.03, 1.1] as [number, number],
 
   /**
    * How hard the ribbon's travel is smoothed, in ms.
@@ -141,9 +95,10 @@ export const RIBBON = {
    * so the strips, the seams and the shading that give it its form all vanish
    * and it reads as unrelated laptops tumbling through the dark.
    *
+   * The ribbon is decorative (aria-hidden), so `title` and `alt` are not shown
+   * anywhere since the landing grid went. Kept so the data stays complete.
    * TODO Malik: these are named by position because the filenames in the old
-   * export do not say whose site each one is. Rename them to the real clients
-   * and put the names in `alt` when you have them.
+   * export do not say whose site each one is.
    */
   work: [
     { src: "/assets/portfolio/ribbon/work-01.webp", title: "Client site 01", alt: "Client website design, one" },

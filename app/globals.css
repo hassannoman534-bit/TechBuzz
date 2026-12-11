@@ -218,13 +218,13 @@
   /* The type system is two faces. Outfit sets every heading bold and plain;
      Instrument Serif italic sets the accent line or word. Syne was the display
      face until Dec 2026 and is no longer loaded. */
-  --font-display: var(--font-outfit), "Helvetica Neue", Arial, sans-serif;
-  --font-accent:  var(--font-instrument), "Times New Roman", Georgia, serif;
+  --font-display: var(--font-newsreader-display), Georgia, "Times New Roman", serif;
+  --font-accent:  var(--font-newsreader-display), Georgia, "Times New Roman", serif;
   --font-body:    var(--font-inter), system-ui, sans-serif;
   --font-mono:    "Fira Code", "Fira Mono", ui-monospace, monospace;
 
   /* Signature Reveal section fonts (pretendard + newsreader).
-     Named -signature so they don't override the project's --font-display (Syne). */
+     Named -signature so they don't override the project's --font-display. */
   --font-signature:       var(--font-pretendard), ui-sans-serif, system-ui, sans-serif;
   --font-signature-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-signature-hand:  var(--font-caveat), "Segoe Print", cursive;
@@ -343,11 +343,13 @@ body {
 
 /* Still unlayered, deliberately: moving it into @layer base changes which
    Tailwind classes start winning on every heading on the site, which is its
-   own job (pending item 7.10). Only the face changed here, so precedence is
-   exactly what it was. */
+   own job (pending item 7.10). Only the face and weight changed here, so
+   precedence is exactly what it was. Newsreader at 560: the Mindly reference
+   weight. 700 read heavy at display sizes, where the optical size draws the
+   strokes with more contrast. */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-outfit), "Helvetica Neue", Arial, sans-serif;
-  font-weight: 700;
+  font-family: var(--font-newsreader-display), Georgia, "Times New Roman", serif;
+  font-weight: 560;
   line-height: 1.15;
   text-wrap: balance;
   color: #e2e8f0;
@@ -487,7 +489,7 @@ img, video {
 ───────────────────────────────────────────────────────────────────────────── */
 
 @utility font-display {
-  font-family: var(--font-outfit), "Helvetica Neue", Arial, sans-serif;
+  font-family: var(--font-display);
 }
 
 /* The accent face, as a whole line or a single word inside an Outfit heading.
@@ -496,8 +498,8 @@ img, video {
 @utility font-accent {
   font-family: var(--font-accent);
   font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.012em;
+  font-weight: 340;
+  letter-spacing: -0.02em;
 }
 
 /* Hanging punctuation for centred display lines. A trailing full stop counts
@@ -507,13 +509,13 @@ img, video {
    stop hangs past them. Padding, not a negative margin on the stop: a negative
    margin shrinks the line's max-content width, and the sub-pixel difference
    was enough to break a line that fits onto two.
-   Advances measured at 1000px: Outfit 700 0.300em, Instrument Serif italic
-   0.219em. */
+   Advances from the font files at opsz 72: Newsreader 560 0.248em,
+   Newsreader italic 340 0.212em. */
 @utility hang-stop {
-  padding-inline-start: 0.3em;
+  padding-inline-start: 0.248em;
 }
 @utility hang-stop-accent {
-  padding-inline-start: 0.219em;
+  padding-inline-start: 0.212em;
 }
 
 @utility eyebrow {

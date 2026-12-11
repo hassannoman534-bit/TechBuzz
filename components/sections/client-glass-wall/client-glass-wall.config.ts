@@ -47,12 +47,20 @@ export const GLASS_WALL = {
    * only opacity changes per frame. False keeps the cards sharp throughout.
    */
   motionBlur: true,
-  /** Where the focus card sits, as a share of the section. Desktop puts the wall right of the heading. */
-  focus: { wide: { x: 0.66, y: 0.5 }, narrow: { x: 0.5, y: 0.66 } },
-  /** Desktop: share of the section width the heading's solid scrim covers. Cards wholly under it are not drawn. */
-  hiddenLeft: 0.26,
+  /**
+   * Where the focus card sits, as a share of the section: centred, below the
+   * heading, which sits over the top of the wall on every screen. Phones put
+   * it lower: the heading wraps to more lines there.
+   */
+  focus: { wide: { x: 0.5, y: 0.62 }, narrow: { x: 0.5, y: 0.67 } },
+  /**
+   * Share of the section height the heading's scrim covers in solid page
+   * colour. Cards wholly under it are not drawn. Must match the scrim's solid
+   * stop in client-glass-wall.tsx (23.8% from lg up, 32.5% below).
+   */
+  hiddenTop: { wide: 0.22, narrow: 0.3 },
   /** Widest a card may be, as a share of the section width. */
-  cardShare: { wide: 0.27, narrow: 0.58 },
-  /** Width at and above which the desktop layout applies, px. Tailwind's lg. */
+  cardShare: { wide: 0.3, narrow: 0.6 },
+  /** Width at and above which the larger desktop sizes apply, px. Tailwind's lg. */
   wideAbovePx: 1024,
 } as const;
